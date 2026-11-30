@@ -1,10 +1,3 @@
--- =============================================================================
--- CEREBRUM - Script DDL Maestro v2.0 (SSOT)
--- Motor: MySQL 8.x / MariaDB (InnoDB)
--- Codificacion: utf8mb4 / utf8mb4_unicode_ci
--- Entidades: 40 tablas normalizadas en 3FN (7 modulos, incluye matriz RBAC)
--- Politica referencial: ON UPDATE CASCADE ON DELETE RESTRICT (eliminacion logica)
--- =============================================================================
 
 CREATE DATABASE IF NOT EXISTS `cerebrum`
   CHARACTER SET utf8mb4
@@ -15,10 +8,7 @@ USE `cerebrum`;
 SET NAMES utf8mb4;
 SET sql_mode = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION';
 
--- =============================================================================
--- MODULO 1: Usuarios, Seguridad, Roles RBAC y Perfiles (Tablas 1 - 8)
--- =============================================================================
-
+-- Usuarios, roles y permisos
 CREATE TABLE IF NOT EXISTS `rol` (
   `id_rol` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `codigo` VARCHAR(30) NOT NULL,

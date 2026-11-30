@@ -1,14 +1,8 @@
--- =============================================================================
--- CEREBRUM - Script DML de Consultas Avanzadas, JOINs y Subconsultas (Trimestre 3)
--- Compatible con: cerebrum_v2.sql + cerebrum_v2_seed.sql (MySQL 8.x / MariaDB)
--- Incluye: SELECT, INNER JOIN, LEFT JOIN, GROUP BY/HAVING, Subconsultas
---          escalares/IN/EXISTS/derivadas y demostracion transaccional UPDATE.
--- =============================================================================
 
 USE `cerebrum`;
 SET NAMES utf8mb4;
 
--- Q01: Usuarios activos y verificados ordenados por rol y apellido
+-- Usuarios con cuenta activa y correo verificado
 SELECT
   id_usuario,
   CONCAT(primer_nombre, ' ', primer_apellido) AS nombre_completo,
@@ -21,7 +15,6 @@ WHERE activo = 1
   AND correo_verificado = 1
 ORDER BY FIELD(rol, 'admin', 'academia', 'profesor', 'estudiante'), primer_apellido ASC;
 
--- Q02: INNER JOIN multiple de estudiantes matriculados institucionalmente y sus materias
 SELECT
   u.id_usuario,
   CONCAT(u.primer_nombre, ' ', u.primer_apellido) AS estudiante,
@@ -41,7 +34,7 @@ WHERE u.activo = 1
   AND mm.activo = 1
 ORDER BY estudiante ASC, mat.id_materia ASC;
 
--- Q03: LEFT JOIN para comparar estudiantes independientes vs institucionales y sus movimientos
+-- Comparar estudiantes independientes e institucionales
 SELECT
   e.id_estudiante,
   CONCAT(u.primer_nombre, ' ', u.primer_apellido) AS estudiante,
@@ -57,7 +50,6 @@ WHERE e.activo = 1
 GROUP BY e.id_estudiante, estudiante, modalidad, e.creditos_disponibles, e.perlas_disponibles
 ORDER BY e.id_estudiante ASC;
 
--- Q04: LEFT JOIN y agregacion de cobertura curricular por materia (temas, subtemas y niveles)
 SELECT
   mat.id_materia,
   mat.nombre AS materia,
@@ -73,7 +65,6 @@ WHERE mat.activo = 1
 GROUP BY mat.id_materia, mat.nombre, alcance
 ORDER BY mat.id_materia ASC;
 
--- Q05: GROUP BY + HAVING para auditar integridad del pool de 30 preguntas por nivel y bloque
 SELECT
   n.id_nivel,
   n.nombre_nivel,
@@ -88,7 +79,6 @@ GROUP BY n.id_nivel, n.nombre_nivel, p.bloque_pool
 HAVING COUNT(p.id_pregunta) = 10
 ORDER BY n.id_nivel ASC, p.bloque_pool ASC;
 
--- Q06: Agregacion de distribucion de dificultad (9 facil, 9 medio, 12 dificil) por nivel
 SELECT
   n.id_nivel,
   n.nombre_nivel,
@@ -102,7 +92,6 @@ WHERE p.activo = 1
   AND p.estado_aprobacion = 'aprobado'
 GROUP BY n.id_nivel, n.nombre_nivel;
 
--- Q07: Validacion de encuesta diagnostica global (4/4/4/3) y 1 respuesta correcta por reactivo
 SELECT
   pd.area,
   COUNT(DISTINCT pd.id_pregunta_diag) AS total_preguntas,
@@ -115,7 +104,7 @@ WHERE pd.activo = 1
 GROUP BY pd.area
 ORDER BY FIELD(pd.area, 'Matematicas', 'Ciencias Sociales', 'Biologia', 'Lectura Critica');
 
--- Q08: Subconsulta escalar en SELECT (temas aprobados y recursos de biblioteca por materia)
+-- Materias con temas aprobados y recursos disponibles
 SELECT
   m.id_materia,
   m.nombre AS materia,
@@ -136,7 +125,6 @@ FROM materia m
 WHERE m.activo = 1
 ORDER BY m.id_materia ASC;
 
--- Q09: Subconsulta con IN (estudiantes con abono inicial de verificacion de correo)
 SELECT
   e.id_estudiante,
   u.correo,
@@ -150,7 +138,6 @@ WHERE e.id_estudiante IN (
     AND mc.cantidad = 20
 );
 
--- Q10: Subconsulta correlacionada con EXISTS (academias con licencia activa y pago aprobado)
 SELECT
   a.id_academia,
   a.nombre,
@@ -167,7 +154,6 @@ WHERE a.activo = 1
       AND pg.estado = 'aprobado'
   );
 
--- Q11: Subconsulta derivada en FROM (planes con tarifa superior al promedio de planes de pago)
 SELECT
   p.id_plan,
   p.nombre,
@@ -183,7 +169,7 @@ INNER JOIN (
 WHERE p.activo = 1
 ORDER BY p.precio ASC;
 
--- Q12: Demostracion transaccional DML UPDATE reversible (no altera datos semilla al confirmar ROLLBACK)
+-- Probar el cambio de saldo sin guardar el resultado
 START TRANSACTION;
 UPDATE estudiante
 SET creditos_disponibles = creditos_disponibles + 5
@@ -194,7 +180,6 @@ FROM estudiante
 WHERE id_estudiante = 1;
 ROLLBACK;
 
--- Q13: INNER JOIN de 4 tablas RBAC (permisos efectivos por usuario y rol)
 SELECT
   u.id_usuario,
   u.correo,

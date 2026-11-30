@@ -1,21 +1,10 @@
--- =============================================================================
--- CEREBRUM - Script Seeder Maestro v2.0 (SSOT)
--- Compatible con: cerebrum_v2.sql (40 tablas, MySQL 8.x, utf8mb4_unicode_ci)
---
--- Credenciales de prueba (contrasenas en bcryptjs costo 10):
---   1. Admin:                    admin@cerebrum.edu.co           / CerebrumAdmin2026*
---   2. Academia:                 contacto@academiademo.edu.co    / CerebrumAcad2026*
---   3. Profesor:                 profesor@academiademo.edu.co    / CerebrumProf2026*
---   4. Estudiante Independiente: estudiante.indep@cerebrum.edu.co / CerebrumEst2026*
---   5. Estudiante Institucional: estudiante.acad@academiademo.edu.co / CerebrumEst2026*
--- =============================================================================
 
 USE `cerebrum`;
 SET NAMES utf8mb4;
 
 START TRANSACTION;
 
--- 0. Catalogo RBAC: roles, permisos y matriz rol_permiso
+-- Roles y permisos iniciales
 INSERT INTO `rol` (`id_rol`, `codigo`, `nombre`, `descripcion`, `activo`) VALUES
   (1, 'admin', 'Administrador', 'Gestion global de plataforma, usuarios, materias base, pagos y moderacion.', 1),
   (2, 'academia', 'Academia', 'Gestion institucional, docentes, matriculas y aprobacion editorial de su academia.', 1),
@@ -40,7 +29,7 @@ INSERT INTO `rol_permiso` (`id_rol`, `id_permiso`, `activo`) VALUES
   (3, 5, 1), (3, 10, 1),
   (4, 7, 1), (4, 8, 1), (4, 10, 1);
 
--- 1. Usuarios base (4 roles vinculados a tabla rol)
+-- Cuentas de prueba
 INSERT INTO `usuario` (`id_usuario`, `id_rol`, `primer_nombre`, `segundo_nombre`, `primer_apellido`, `segundo_apellido`, `correo`, `contrasena_hash`, `rol`, `correo_verificado`, `intentos_fallidos`, `bloqueado`, `activo`) VALUES
   (1, 1, 'Laura', 'Camila', 'Mendoza', 'Ruiz', 'admin@cerebrum.edu.co', '$2b$10$CfKvowdeYWOU33BdBTlp3.RQv1FIyy0Dao12/w/3DI9eQPYi3GjlS', 'admin', 1, 0, 0, 1),
   (2, 2, 'Academia', NULL, 'Cerebrum', 'Demo', 'contacto@academiademo.edu.co', '$2b$10$qPTQTzxlsfyY1q7GeJccUOxCquiIwPCCvrZ6DkaWsg3hcTWnCgTki', 'academia', 1, 0, 0, 1),
@@ -48,7 +37,6 @@ INSERT INTO `usuario` (`id_usuario`, `id_rol`, `primer_nombre`, `segundo_nombre`
   (4, 4, 'Sofia', 'Valentina', 'Rojas', 'Diaz', 'estudiante.indep@cerebrum.edu.co', '$2b$10$u9B/3HgwYcrsZHULIhd6qOir/2vbjVyA58bEO5pYbpgGiCEWsp9v6', 'estudiante', 1, 0, 0, 1),
   (5, 4, 'Mateo', 'Alejandro', 'Silva', 'Castro', 'estudiante.acad@academiademo.edu.co', '$2b$10$wQnQ.6Cuat7UkSpYkuHKleT/qVqNYtJ2OXNFTmX4c09fgx3b9BANu', 'estudiante', 1, 0, 0, 1);
 
--- 2. Academia, Profesor y Estudiantes
 INSERT INTO `academia` (`id_academia`, `id_usuario`, `nombre`, `nit`, `direccion`, `activo`) VALUES
   (1, 2, 'Academia Cerebrum Demo', '900123456-7', 'Calle 72 # 10-34, Bogota D.C.', 1);
 
@@ -59,14 +47,13 @@ INSERT INTO `estudiante` (`id_estudiante`, `id_usuario`, `id_academia`, `tipo_do
   (1, 4, NULL, 'TI', '1032987654', '3112223344', 20, 0, 0, 1),
   (2, 5, 1, 'TI', '1032987655', '3125556677', 0, 0, 0, 1);
 
--- 3. Cuatro materias base globales (id_academia = NULL)
+-- Academia, materias y matrículas
 INSERT INTO `materia` (`id_materia`, `id_academia`, `nombre`, `descripcion`, `activo`) VALUES
   (1, NULL, 'Matematicas', 'Razonamiento cuantitativo, algebra, geometria, funciones y probabilidad.', 1),
   (2, NULL, 'Ciencias Sociales', 'Historia, geografia, constitucion politica, economia y competencias ciudadanas.', 1),
   (3, NULL, 'Biologia', 'Biologia celular, genetica, evolucion, fisiologia y ecologia de ecosistemas.', 1),
   (4, NULL, 'Lectura Critica', 'Comprension literal, inferencial y critica de textos continuos y discontinuos.', 1);
 
--- 4. Asignacion docente y matricula institucional
 INSERT INTO `profesor_materia` (`id_profesor_materia`, `id_profesor`, `id_materia`, `es_otra_area`, `autorizado_por`, `activo`) VALUES
   (1, 1, 1, 0, 2, 1);
 
@@ -79,7 +66,7 @@ INSERT INTO `matricula_materia` (`id_matricula`, `id_materia`, `avance_porcentaj
   (1, 3, 0.00, 1),
   (1, 4, 0.00, 1);
 
--- 5. Estructura curricular aprobada en Matematicas + recursos + progreso inicial
+-- Temas y recursos de Matemáticas
 INSERT INTO `tema` (`id_tema`, `id_materia`, `nombre_tema`, `introduccion_contenido`, `orden`, `estado_aprobacion`, `creado_por`, `activo`) VALUES
   (1, 1, 'Fundamentos de Algebra y Ecuaciones', 'Bienvenido al primer tema de Matematicas. Antes de presentar el Nivel 1 debes comprender que una ecuacion lineal establece una igualdad entre dos expresiones algebraicas de grado uno y que una proporcion relaciona dos razones equivalentes. Repasa el principio de equivalencia: toda operacion aplicada a un miembro de la igualdad debe aplicarse al otro para conservar el equilibrio.', 1, 'aprobado', 1, 1),
   (2, 1, 'Funciones y Relaciones', 'En este segundo tema analizaras la nocion de funcion como regla de correspondencia unica entre un dominio y un codominio, junto con su representacion tabular, grafica y algebraica.', 2, 'aprobado', 1, 1);
@@ -103,13 +90,12 @@ INSERT INTO `progreso_tema` (`id_estudiante`, `id_tema`, `intro_vista`, `desbloq
   (1, 1, 0, 1, 0),
   (2, 1, 0, 1, 0);
 
--- 6. Tipos de pregunta
 INSERT INTO `tipo_pregunta` (`id_tipo_pregunta`, `nombre_tipo`, `descripcion`, `activo`) VALUES
   (1, 'Seleccion multiple unica respuesta', 'Cuatro opciones donde exactamente una es correcta.', 1),
   (2, 'Verdadero o falso', 'Evaluacion de veracidad con justificacion conceptual.', 1),
   (3, 'Comprension e interpretacion', 'Analisis aplicado de situaciones problema y modelado.', 1);
 
--- 7. Banco completo Nivel 1: 30 preguntas (3 bloques x 10: 9 facil, 9 medio, 12 dificil)
+-- Preguntas y opciones del primer nivel
 INSERT INTO `pregunta` (`id_pregunta`, `id_nivel`, `id_tipo_pregunta`, `enunciado`, `dificultad`, `bloque_pool`, `explicacion_basica`, `explicacion_ampliada`, `creado_por`, `estado_aprobacion`, `activo`) VALUES
   (1, 1, 1, 'Resuelve la ecuacion lineal 3x + 6 = 21. Cual es el valor de x?', 'facil', 1, 'Resta 6 en ambos lados para obtener 3x = 15 y divide entre 3 para hallar x = 5.', 'Paso 1: 3x + 6 - 6 = 21 - 6, lo que simplifica a 3x = 15. Paso 2: x = 15 / 3 = 5. Comprobacion: 3(5) + 6 = 15 + 6 = 21.', 3, 'aprobado', 1),
   (2, 1, 1, 'Si 4 cuadernos cuestan $24.000 COP, cuanto cuestan 7 cuadernos al mismo precio unitario?', 'facil', 1, 'Cada cuaderno cuesta 24.000 / 4 = 6.000 COP; por 7 cuadernos se pagan 42.000 COP.', 'Es una proporcion directa: precio unitario k = 24.000 / 4 = 6.000 COP. Total = 7 * 6.000 = 42.000 COP.', 3, 'aprobado', 1),
@@ -142,7 +128,6 @@ INSERT INTO `pregunta` (`id_pregunta`, `id_nivel`, `id_tipo_pregunta`, `enunciad
   (29, 1, 1, 'Si (3x - 2)/4 - (2x + 1)/3 = 1/6, cual es el valor de x?', 'dificil', 3, 'Multiplica por 12: 3(3x - 2) - 4(2x + 1) = 2 => 9x - 6 - 8x - 4 = 2 => x - 10 = 2 => x = 12.', 'MCM(4,3,6) = 12. 9x - 6 - 8x - 4 = 2 => x - 10 = 2 => x = 12. Prueba: 34/4 - 25/3 = 17/2 - 25/3 = 1/6.', 3, 'aprobado', 1),
   (30, 1, 3, 'Una empresa reparte una bonificacion inversamente proporcional a las faltas anuales de dos empleados (2 faltas y 3 faltas). Si el monto total es $1.500.000 COP, cuanto recibe quien tuvo 2 faltas?', 'dificil', 3, 'Inversamente proporcional a 2 y 3 equivale a directamente proporcional a 1/2 y 1/3 (razon 3 : 2); recibe (3/5) de 1.500.000 = $900.000 COP.', 'k/2 + k/3 = 1.500.000 => (5/6)k = 1.500.000 => k = 1.800.000. Quien tuvo 2 faltas recibe 1.800.000 / 2 = $900.000 COP.', 3, 'aprobado', 1);
 
--- 120 opciones de respuesta para las 30 preguntas de Nivel 1 (1 correcta por pregunta)
 INSERT INTO `opcion_respuesta` (`id_opcion`, `id_pregunta`, `texto_opcion`, `es_correcta`, `activo`) VALUES
   (1, 1, '3', 0, 1),
   (2, 1, '5', 1, 1),
@@ -265,7 +250,7 @@ INSERT INTO `opcion_respuesta` (`id_opcion`, `id_pregunta`, `texto_opcion`, `es_
   (119, 30, '$900.000 COP', 1, 1),
   (120, 30, '$1.000.000 COP', 0, 1);
 
--- 8. Diagnostico inicial global: 15 preguntas (4 Matematicas, 4 Ciencias Sociales, 4 Biologia, 3 Lectura Critica)
+-- Preguntas del diagnóstico inicial
 INSERT INTO `pregunta_diagnostica` (`id_pregunta_diag`, `area`, `enunciado`, `creado_por`, `activo`) VALUES
   (1, 'Matematicas', 'Cual es el resultado de simplificar (3/4) + (5/8) - (1/2)?', 1, 1),
   (2, 'Matematicas', 'Un triangulo rectangulo tiene catetos de 6 cm y 8 cm. Cuanto mide su hipotenusa?', 1, 1),
@@ -283,7 +268,6 @@ INSERT INTO `pregunta_diagnostica` (`id_pregunta_diag`, `area`, `enunciado`, `cr
   (14, 'Lectura Critica', 'Cuando un autor emplea una cita de autoridad dentro de un ensayo, su proposito mas habitual es:', 1, 1),
   (15, 'Lectura Critica', 'Que indica el conector logico "sin embargo" al inicio de una oracion?', 1, 1);
 
--- 60 opciones diagnosticas (1 correcta por pregunta)
 INSERT INTO `opcion_diagnostica` (`id_opcion_diag`, `id_pregunta_diag`, `texto_opcion`, `es_correcta`, `activo`) VALUES
   (1, 1, '5/8', 0, 1),
   (2, 1, '7/8', 1, 1),
@@ -346,7 +330,7 @@ INSERT INTO `opcion_diagnostica` (`id_opcion_diag`, `id_pregunta_diag`, `texto_o
   (59, 15, 'Secuencia cronologica estricta', 0, 1),
   (60, 15, 'Equivalencia o sinonimia literal', 0, 1);
 
--- 9. Gamificacion y economia inicial
+-- Saldos, logros y planes de ejemplo
 INSERT INTO `movimiento_credito` (`id_movimiento_credito`, `id_estudiante`, `id_intento`, `tipo`, `cantidad`, `saldo_resultante`) VALUES
   (1, 1, NULL, 'abono_verificacion', 20, 20);
 
@@ -362,7 +346,6 @@ INSERT INTO `cosmetico` (`id_cosmetico`, `nombre`, `tipo`, `precio_perlas`, `url
   (3, 'Tema Nocturno Estelar', 'tema_perfil', 45, '/assets/cosmeticos/tema-estelar.json', 1),
   (4, 'Insignia Laurel Academico', 'insignia_visual', 20, '/assets/cosmeticos/insignia-laurel.png', 1);
 
--- 10. Planes, Licencia Institucional, Pago y Notificacion
 INSERT INTO `plan` (`id_plan`, `nombre`, `tipo`, `precio`, `duracion_dias`, `activo`) VALUES
   (1, 'Gratuito', 'gratuito', 0.00, NULL, 1),
   (2, 'Premium Mensual', 'premium_mensual', 19900.00, 30, 1),

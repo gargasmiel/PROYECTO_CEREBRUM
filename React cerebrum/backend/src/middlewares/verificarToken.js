@@ -11,7 +11,6 @@ function  verificarToken(req, res, next){
     }
 
     try{
-        //jwt.verify valida la firma del token con el mismo secrto que uso para crearlo(JWT_SECRET) y revisa que haya expirado 
         const datosUsuario = jwt.verify (token, process.env.JWT_SECRET);
 req.usuario = datosUsuario;
   next();
