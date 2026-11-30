@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS `rol` (
   UNIQUE KEY `uq_rol_codigo` (`codigo`),
   UNIQUE KEY `uq_rol_nombre` (`nombre`),
   CONSTRAINT `chk_rol_activo` CHECK (`activo` IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `permiso` (
   `id_permiso` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS `permiso` (
   UNIQUE KEY `uq_permiso_codigo` (`codigo`),
   UNIQUE KEY `uq_permiso_nombre` (`nombre`),
   CONSTRAINT `chk_permiso_activo` CHECK (`activo` IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `rol_permiso` (
   `id_rol` INT UNSIGNED NOT NULL,
@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS `rol_permiso` (
   CONSTRAINT `fk_rp_rol` FOREIGN KEY (`id_rol`) REFERENCES `rol` (`id_rol`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `fk_rp_permiso` FOREIGN KEY (`id_permiso`) REFERENCES `permiso` (`id_permiso`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `chk_rp_activo` CHECK (`activo` IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `usuario` (
   `id_usuario` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -71,7 +71,7 @@ CREATE TABLE IF NOT EXISTS `usuario` (
   CONSTRAINT `chk_usuario_correo_verificado` CHECK (`correo_verificado` IN (0, 1)),
   CONSTRAINT `chk_usuario_bloqueado` CHECK (`bloqueado` IN (0, 1)),
   CONSTRAINT `chk_usuario_activo` CHECK (`activo` IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `token_seguridad` (
   `id_token` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -88,7 +88,7 @@ CREATE TABLE IF NOT EXISTS `token_seguridad` (
   CONSTRAINT `fk_token_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `chk_token_usado` CHECK (`usado` IN (0, 1)),
   CONSTRAINT `chk_token_revocado` CHECK (`revocado` IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `academia` (
   `id_academia` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -103,7 +103,7 @@ CREATE TABLE IF NOT EXISTS `academia` (
   UNIQUE KEY `uq_academia_nit` (`nit`),
   CONSTRAINT `fk_academia_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `chk_academia_activo` CHECK (`activo` IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `estudiante` (
   `id_estudiante` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -125,7 +125,7 @@ CREATE TABLE IF NOT EXISTS `estudiante` (
   CONSTRAINT `fk_estudiante_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `fk_estudiante_academia` FOREIGN KEY (`id_academia`) REFERENCES `academia` (`id_academia`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `chk_estudiante_activo` CHECK (`activo` IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `profesor` (
   `id_profesor` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -144,7 +144,7 @@ CREATE TABLE IF NOT EXISTS `profesor` (
   CONSTRAINT `fk_profesor_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `fk_profesor_academia` FOREIGN KEY (`id_academia`) REFERENCES `academia` (`id_academia`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `chk_profesor_activo` CHECK (`activo` IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 
 
@@ -158,7 +158,7 @@ CREATE TABLE IF NOT EXISTS `materia` (
   KEY `idx_materia_academia` (`id_academia`),
   CONSTRAINT `fk_materia_academia` FOREIGN KEY (`id_academia`) REFERENCES `academia` (`id_academia`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `chk_materia_activo` CHECK (`activo` IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `tema` (
   `id_tema` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -175,7 +175,7 @@ CREATE TABLE IF NOT EXISTS `tema` (
   CONSTRAINT `fk_tema_materia` FOREIGN KEY (`id_materia`) REFERENCES `materia` (`id_materia`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `fk_tema_creado_por` FOREIGN KEY (`creado_por`) REFERENCES `usuario` (`id_usuario`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `chk_tema_activo` CHECK (`activo` IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `subtema` (
   `id_subtema` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -192,7 +192,7 @@ CREATE TABLE IF NOT EXISTS `subtema` (
   CONSTRAINT `fk_subtema_tema` FOREIGN KEY (`id_tema`) REFERENCES `tema` (`id_tema`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `fk_subtema_creado_por` FOREIGN KEY (`creado_por`) REFERENCES `usuario` (`id_usuario`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `chk_subtema_activo` CHECK (`activo` IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `nivel` (
   `id_nivel` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -208,7 +208,7 @@ CREATE TABLE IF NOT EXISTS `nivel` (
   CONSTRAINT `fk_nivel_subtema` FOREIGN KEY (`id_subtema`) REFERENCES `subtema` (`id_subtema`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `fk_nivel_creado_por` FOREIGN KEY (`creado_por`) REFERENCES `usuario` (`id_usuario`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `chk_nivel_activo` CHECK (`activo` IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `recurso_subtema` (
   `id_recurso` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -226,7 +226,7 @@ CREATE TABLE IF NOT EXISTS `recurso_subtema` (
   CONSTRAINT `fk_recurso_subtema_subtema` FOREIGN KEY (`id_subtema`) REFERENCES `subtema` (`id_subtema`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `fk_recurso_subtema_creado_por` FOREIGN KEY (`creado_por`) REFERENCES `usuario` (`id_usuario`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `chk_recurso_subtema_activo` CHECK (`activo` IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `biblioteca_recurso` (
   `id_biblioteca` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -247,7 +247,7 @@ CREATE TABLE IF NOT EXISTS `biblioteca_recurso` (
   CONSTRAINT `fk_biblioteca_materia` FOREIGN KEY (`id_materia`) REFERENCES `materia` (`id_materia`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `fk_biblioteca_creado_por` FOREIGN KEY (`creado_por`) REFERENCES `usuario` (`id_usuario`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `chk_biblioteca_activo` CHECK (`activo` IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `profesor_materia` (
   `id_profesor_materia` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -266,7 +266,7 @@ CREATE TABLE IF NOT EXISTS `profesor_materia` (
   CONSTRAINT `fk_pm_autorizado_por` FOREIGN KEY (`autorizado_por`) REFERENCES `usuario` (`id_usuario`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `chk_pm_otra_area` CHECK (`es_otra_area` IN (0, 1)),
   CONSTRAINT `chk_pm_activo` CHECK (`activo` IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `matricula` (
   `id_matricula` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -281,7 +281,7 @@ CREATE TABLE IF NOT EXISTS `matricula` (
   CONSTRAINT `fk_matricula_estudiante` FOREIGN KEY (`id_estudiante`) REFERENCES `estudiante` (`id_estudiante`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `fk_matricula_academia` FOREIGN KEY (`id_academia`) REFERENCES `academia` (`id_academia`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `chk_matricula_activo` CHECK (`activo` IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `matricula_materia` (
   `id_matricula` INT UNSIGNED NOT NULL,
@@ -294,7 +294,7 @@ CREATE TABLE IF NOT EXISTS `matricula_materia` (
   CONSTRAINT `fk_mm_materia` FOREIGN KEY (`id_materia`) REFERENCES `materia` (`id_materia`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `chk_mm_avance` CHECK (`avance_porcentaje` BETWEEN 0.00 AND 100.00),
   CONSTRAINT `chk_mm_activo` CHECK (`activo` IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 
 CREATE TABLE IF NOT EXISTS `tipo_pregunta` (
@@ -305,7 +305,7 @@ CREATE TABLE IF NOT EXISTS `tipo_pregunta` (
   PRIMARY KEY (`id_tipo_pregunta`),
   UNIQUE KEY `uq_tipo_pregunta_nombre` (`nombre_tipo`),
   CONSTRAINT `chk_tipo_pregunta_activo` CHECK (`activo` IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `pregunta` (
   `id_pregunta` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -328,7 +328,7 @@ CREATE TABLE IF NOT EXISTS `pregunta` (
   CONSTRAINT `fk_pregunta_creado_por` FOREIGN KEY (`creado_por`) REFERENCES `usuario` (`id_usuario`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `chk_pregunta_bloque` CHECK (`bloque_pool` IN (1, 2, 3)),
   CONSTRAINT `chk_pregunta_activo` CHECK (`activo` IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `opcion_respuesta` (
   `id_opcion` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -341,7 +341,7 @@ CREATE TABLE IF NOT EXISTS `opcion_respuesta` (
   CONSTRAINT `fk_opcion_pregunta` FOREIGN KEY (`id_pregunta`) REFERENCES `pregunta` (`id_pregunta`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `chk_opcion_correcta` CHECK (`es_correcta` IN (0, 1)),
   CONSTRAINT `chk_opcion_activo` CHECK (`activo` IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `progreso_tema` (
   `id_estudiante` INT UNSIGNED NOT NULL,
@@ -357,7 +357,7 @@ CREATE TABLE IF NOT EXISTS `progreso_tema` (
   CONSTRAINT `chk_pt_intro_vista` CHECK (`intro_vista` IN (0, 1)),
   CONSTRAINT `chk_pt_desbloqueado` CHECK (`desbloqueado` IN (0, 1)),
   CONSTRAINT `chk_pt_aprobado` CHECK (`aprobado` IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `progreso_nivel` (
   `id_estudiante` INT UNSIGNED NOT NULL,
@@ -375,7 +375,7 @@ CREATE TABLE IF NOT EXISTS `progreso_nivel` (
   CONSTRAINT `chk_pn_desbloqueado` CHECK (`desbloqueado` IN (0, 1)),
   CONSTRAINT `chk_pn_aprobado` CHECK (`aprobado` IN (0, 1)),
   CONSTRAINT `chk_pn_mejor_puntaje` CHECK (`mejor_puntaje` <= 10)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `intento_nivel` (
   `id_intento` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -398,7 +398,7 @@ CREATE TABLE IF NOT EXISTS `intento_nivel` (
   CONSTRAINT `chk_intento_aciertos` CHECK (`aciertos` <= 10),
   CONSTRAINT `chk_intento_aprobado` CHECK (`aprobado` IN (0, 1)),
   CONSTRAINT `chk_intento_perlas` CHECK (`perlas_ganadas` <= 21)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `respuesta_intento` (
   `id_respuesta` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -414,7 +414,7 @@ CREATE TABLE IF NOT EXISTS `respuesta_intento` (
   CONSTRAINT `fk_ri_pregunta` FOREIGN KEY (`id_pregunta`) REFERENCES `pregunta` (`id_pregunta`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `fk_ri_opcion` FOREIGN KEY (`id_opcion`) REFERENCES `opcion_respuesta` (`id_opcion`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `chk_ri_es_correcta` CHECK (`es_correcta` IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 
 
@@ -428,7 +428,7 @@ CREATE TABLE IF NOT EXISTS `pregunta_diagnostica` (
   KEY `idx_pdiag_creado_por` (`creado_por`),
   CONSTRAINT `fk_pdiag_creado_por` FOREIGN KEY (`creado_por`) REFERENCES `usuario` (`id_usuario`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `chk_pdiag_activo` CHECK (`activo` IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `opcion_diagnostica` (
   `id_opcion_diag` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -441,7 +441,7 @@ CREATE TABLE IF NOT EXISTS `opcion_diagnostica` (
   CONSTRAINT `fk_odiag_pregunta` FOREIGN KEY (`id_pregunta_diag`) REFERENCES `pregunta_diagnostica` (`id_pregunta_diag`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `chk_odiag_correcta` CHECK (`es_correcta` IN (0, 1)),
   CONSTRAINT `chk_odiag_activo` CHECK (`activo` IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `diagnostico_estudiante` (
   `id_diagnostico` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -453,7 +453,7 @@ CREATE TABLE IF NOT EXISTS `diagnostico_estudiante` (
   UNIQUE KEY `uq_diagnostico_estudiante` (`id_estudiante`),
   CONSTRAINT `fk_diag_estudiante` FOREIGN KEY (`id_estudiante`) REFERENCES `estudiante` (`id_estudiante`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `chk_diag_puntaje_global` CHECK (`puntaje_global` <= 100)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `respuesta_diagnostica` (
   `id_resp_diag` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -469,7 +469,7 @@ CREATE TABLE IF NOT EXISTS `respuesta_diagnostica` (
   CONSTRAINT `fk_rdiag_pregunta` FOREIGN KEY (`id_pregunta_diag`) REFERENCES `pregunta_diagnostica` (`id_pregunta_diag`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `fk_rdiag_opcion` FOREIGN KEY (`id_opcion_diag`) REFERENCES `opcion_diagnostica` (`id_opcion_diag`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `chk_rdiag_correcta` CHECK (`es_correcta` IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 
 
@@ -491,7 +491,7 @@ CREATE TABLE IF NOT EXISTS `revision_publicacion` (
   KEY `idx_revision_revisado` (`revisado_por`),
   CONSTRAINT `fk_rev_solicitado_por` FOREIGN KEY (`solicitado_por`) REFERENCES `usuario` (`id_usuario`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `fk_rev_revisado_por` FOREIGN KEY (`revisado_por`) REFERENCES `usuario` (`id_usuario`) ON UPDATE CASCADE ON DELETE RESTRICT
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 
 
@@ -508,7 +508,7 @@ CREATE TABLE IF NOT EXISTS `movimiento_credito` (
   KEY `idx_mov_cred_intento` (`id_intento`),
   CONSTRAINT `fk_mc_estudiante` FOREIGN KEY (`id_estudiante`) REFERENCES `estudiante` (`id_estudiante`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `fk_mc_intento` FOREIGN KEY (`id_intento`) REFERENCES `intento_nivel` (`id_intento`) ON UPDATE CASCADE ON DELETE RESTRICT
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `movimiento_perla` (
   `id_movimiento_perla` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -523,7 +523,7 @@ CREATE TABLE IF NOT EXISTS `movimiento_perla` (
   KEY `idx_mov_perla_intento` (`id_intento`),
   CONSTRAINT `fk_mp_estudiante` FOREIGN KEY (`id_estudiante`) REFERENCES `estudiante` (`id_estudiante`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `fk_mp_intento` FOREIGN KEY (`id_intento`) REFERENCES `intento_nivel` (`id_intento`) ON UPDATE CASCADE ON DELETE RESTRICT
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `logro` (
   `id_logro` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -536,7 +536,7 @@ CREATE TABLE IF NOT EXISTS `logro` (
   PRIMARY KEY (`id_logro`),
   UNIQUE KEY `uq_logro_nombre` (`nombre`),
   CONSTRAINT `chk_logro_activo` CHECK (`activo` IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `estudiante_logro` (
   `id_estudiante` INT UNSIGNED NOT NULL,
@@ -546,7 +546,7 @@ CREATE TABLE IF NOT EXISTS `estudiante_logro` (
   KEY `idx_el_logro` (`id_logro`),
   CONSTRAINT `fk_el_estudiante` FOREIGN KEY (`id_estudiante`) REFERENCES `estudiante` (`id_estudiante`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `fk_el_logro` FOREIGN KEY (`id_logro`) REFERENCES `logro` (`id_logro`) ON UPDATE CASCADE ON DELETE RESTRICT
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `cosmetico` (
   `id_cosmetico` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -557,7 +557,7 @@ CREATE TABLE IF NOT EXISTS `cosmetico` (
   `activo` TINYINT(1) NOT NULL DEFAULT 1,
   PRIMARY KEY (`id_cosmetico`),
   CONSTRAINT `chk_cosmetico_activo` CHECK (`activo` IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `estudiante_cosmetico` (
   `id_estudiante` INT UNSIGNED NOT NULL,
@@ -569,7 +569,7 @@ CREATE TABLE IF NOT EXISTS `estudiante_cosmetico` (
   CONSTRAINT `fk_ec_estudiante` FOREIGN KEY (`id_estudiante`) REFERENCES `estudiante` (`id_estudiante`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `fk_ec_cosmetico` FOREIGN KEY (`id_cosmetico`) REFERENCES `cosmetico` (`id_cosmetico`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `chk_ec_equipado` CHECK (`equipado` IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 
 
@@ -584,7 +584,7 @@ CREATE TABLE IF NOT EXISTS `plan` (
   UNIQUE KEY `uq_plan_nombre` (`nombre`),
   CONSTRAINT `chk_plan_precio` CHECK (`precio` >= 0.00),
   CONSTRAINT `chk_plan_activo` CHECK (`activo` IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `suscripcion` (
   `id_suscripcion` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -600,7 +600,7 @@ CREATE TABLE IF NOT EXISTS `suscripcion` (
   CONSTRAINT `fk_susc_estudiante` FOREIGN KEY (`id_estudiante`) REFERENCES `estudiante` (`id_estudiante`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `fk_susc_plan` FOREIGN KEY (`id_plan`) REFERENCES `plan` (`id_plan`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `chk_susc_activo` CHECK (`activo` IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `licencia_academia` (
   `id_licencia` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -618,7 +618,7 @@ CREATE TABLE IF NOT EXISTS `licencia_academia` (
   CONSTRAINT `fk_lic_academia` FOREIGN KEY (`id_academia`) REFERENCES `academia` (`id_academia`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `fk_lic_plan` FOREIGN KEY (`id_plan`) REFERENCES `plan` (`id_plan`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `chk_lic_activo` CHECK (`activo` IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `pago` (
   `id_pago` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -641,7 +641,7 @@ CREATE TABLE IF NOT EXISTS `pago` (
   CONSTRAINT `fk_pago_validado_por` FOREIGN KEY (`validado_por`) REFERENCES `usuario` (`id_usuario`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `chk_pago_monto` CHECK (`monto` > 0.00)
  
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `notificacion` (
   `id_notificacion` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -655,4 +655,4 @@ CREATE TABLE IF NOT EXISTS `notificacion` (
   KEY `idx_notif_usr_leida` (`id_usuario`, `leida`, `creado_en`),
   CONSTRAINT `fk_notif_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `chk_notif_leida` CHECK (`leida` IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
