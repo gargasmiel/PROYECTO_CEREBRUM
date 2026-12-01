@@ -1,7 +1,7 @@
 import axiosClient from "./axiosClient";
 
-export async function inciarSesion(correo, contraseña) {
-    const respuesta = await axiosClient.post ('auht/login', {correo, contraseña});
+export async function inciarSesion(correo, contrasena) {
+    const respuesta = await axiosClient.post ('auht/login', {correo, contrasena});
     return respuesta.data;   
 }
 

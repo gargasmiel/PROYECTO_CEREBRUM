@@ -82,4 +82,4 @@ function loadPage(){
   );
 }
 
-export default LoginPage;
+export default loadPage;
