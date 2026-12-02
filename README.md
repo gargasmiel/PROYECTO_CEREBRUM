@@ -1,9 +1,8 @@
-# CEREBRUM v4.2 — Plataforma Web Escolar Optimizada (11 Tablas en 3FN)
-
-Plataforma educativa completa para grados **1° a 11°**, vendida como **software completo institucional** (sin *Free*, sin *créditos*, sin anuncios ni licencias por cupos).
+# CEREBRUM v4.2 — Plataforma Web Escolar Optimizada
+Plataforma educativa completa para grados **1° a 11°**, vendida como **software completo institucional**
 
 ## Novedades Clave v4.2
-1. **Base de datos 100% optimizada en almacenamiento y velocidad (11 Tablas 3FN):**
+1. **Base de datos optimizada en almacenamiento y velocidad**
    - Tipos enteros exactos (`TINYINT`, `SMALLINT`, `MEDIUMINT`, `INT UNSIGNED`), `CHAR(60)` ASCII para hashes bcrypt, `ENUM(1B)` en `tipo_documento`, `VARCHAR` acotados en lugar de `TEXT` en preguntas/descripciones (tablas temporales en RAM), validación nativa `CHECK (JSON_VALID(...))` e índices compuestos de cobertura.
    - Cobertura curricular y **Encuesta Diagnóstica de 15 preguntas ABCD en todos los grados (`1°` a `11°`)** (1.995 preguntas semilla en total).
 2. **Autorregistro Público Exclusivo de Estudiante (`/registro` → `/estudiante/diagnostico`):**
@@ -13,7 +12,7 @@ Plataforma educativa completa para grados **1° a 11°**, vendida como **softwar
 4. **UI/UX Moderna y Responsiva:**
    - Diseño unificado con tarjetas KPI, banners contextuales, menú lateral adaptable a móviles, barra de progreso en diagnósticos/evaluaciones y opciones ABCD interactivas.
 
-## Arquitectura Relacional Directa por Rol (11 Tablas)
+## Arquitectura Relacional Directa por Rol
 - **`usuario`** · **`curso`** · **`materia`** · **`profesor_materia`** · **`matricula`** (con diagnóstico 1:1) · **`tema`** · **`subtema`** (nivel evaluable directo) · **`biblioteca`** · **`pregunta`** · **`progreso_tema`** · **`evaluacion`**.
 
 ## Estructura del Repositorio
