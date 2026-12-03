@@ -1,0 +1,358 @@
+const bcrypt = require('bcryptjs');
+const pool = require('../config/db');
+const {
+  correoExisteGlobal,
+  normalizarTipoDocumento,
+  inicializarProgresoMatricula,
+} = require('../utils/cuentaHelper');
+
+async function dashboard(req, res) {
+  try {
+    const [[totales]] = await pool.query(`
+      SELECT
+        (SELECT COUNT(*) FROM usuario WHERE rol = 'academia' AND activo = 1) AS total_coordinadores,
+        (SELECT COUNT(*) FROM usuario WHERE rol = 'profesor' AND activo = 1) AS total_profesores,
+        (SELECT COUNT(*) FROM usuario WHERE rol = 'estudiante' AND activo = 1) AS total_estudiantes,
+        (SELECT COUNT(*) FROM matricula WHERE estado = 'activa' AND activo = 1) AS matriculas_activas,
+        (SELECT COUNT(*) FROM materia WHERE activo = 1) AS total_materias,
+        (SELECT COUNT(*) FROM tema WHERE activo = 1) AS total_temas,
+        (SELECT COUNT(*) FROM subtema WHERE activo = 1) AS total_subtemas,
+        (SELECT ROUND(COALESCE(AVG(nota_curso), 0), 2) FROM matricula WHERE estado = 'activa' AND activo = 1) AS promedio_global
+    `);
+
+    const [cursosResumen] = await pool.query(`
+      SELECT c.id_curso, c.nombre AS curso_nombre, c.nivel_escolar,
+             COUNT(m.id_matricula) AS estudiantes,
+             ROUND(COALESCE(AVG(m.nota_curso), 0), 2) AS promedio
+      FROM curso c
+      LEFT JOIN matricula m ON m.id_curso = c.id_curso AND m.estado = 'activa' AND m.activo = 1
+      GROUP BY c.id_curso, c.nombre, c.nivel_escolar
+      ORDER BY c.numero_grado ASC
+    `);
+
+    return res.json({ totales, cursos_resumen: cursosResumen });
+  } catch (error) {
+    return res.status(500).json({ mensaje: 'Error al cargar el panel administrativo.' });
+  }
+}
+
+async function listarCatalogos(req, res) {
+  try {
+    const [cursos] = await pool.query('SELECT * FROM curso WHERE activo = 1 ORDER BY numero_grado ASC');
+    const [materias] = await pool.query('SELECT * FROM materia ORDER BY id_materia ASC');
+    return res.json({ cursos, materias });
+  } catch (error) {
+    return res.status(500).json({ mensaje: 'Error al cargar catálogos.' });
+  }
+}
+
+// --- MATERIAS EXTENSIBLES ---
+async function listarMaterias(req, res) {
+  try {
+    const [materias] = await pool.query(
+      `SELECT m.*, CONCAT(u.primer_nombre, ' ', u.primer_apellido) AS creador_nombre
+       FROM materia m
+       LEFT JOIN usuario u ON u.id_usuario = m.creado_por
+       ORDER BY m.id_materia ASC`
+    );
+    return res.json({ materias });
+  } catch (error) {
+    return res.status(500).json({ mensaje: 'Error al listar materias.' });
+  }
+}
+
+async function crearMateria(req, res) {
+  try {
+    const { nombre, descripcion, icono } = req.body;
+    if (!nombre || !nombre.trim()) {
+      return res.status(400).json({ mensaje: 'El nombre de la materia es obligatorio.' });
+    }
+    const [r] = await pool.query(
+      'INSERT INTO materia (nombre, descripcion, icono, creado_por, activo) VALUES (?, ?, ?, ?, 1)',
+      [nombre.trim(), (descripcion || 'Materia curricular del sistema.').trim(), (icono || 'bi-journal-bookmark-fill').trim(), req.usuario.id]
+    );
+    return res.status(201).json({ mensaje: 'Materia creada exitosamente.', id_materia: r.insertId });
+  } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') return res.status(409).json({ mensaje: 'Ya existe una materia con ese nombre.' });
+    return res.status(500).json({ mensaje: 'Error al crear la materia.' });
+  }
+}
+
+async function actualizarMateria(req, res) {
+  try {
+    const { id } = req.params;
+    const { nombre, descripcion, icono } = req.body;
+    await pool.query(
+      'UPDATE materia SET nombre = ?, descripcion = ?, icono = ? WHERE id_materia = ?',
+      [nombre.trim(), (descripcion || '').trim(), icono || 'bi-book', id]
+    );
+    return res.json({ mensaje: 'Materia actualizada correctamente.' });
+  } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') return res.status(409).json({ mensaje: 'Ya existe otra materia con ese nombre.' });
+    return res.status(500).json({ mensaje: 'Error al actualizar la materia.' });
+  }
+}
+
+async function estadoMateria(req, res) {
+  try {
+    await pool.query('UPDATE materia SET activo = ? WHERE id_materia = ?', [Number(req.body.activo) ? 1 : 0, req.params.id]);
+    return res.json({ mensaje: 'Estado de la materia actualizado.' });
+  } catch (error) {
+    return res.status(500).json({ mensaje: 'Error al cambiar estado de la materia.' });
+  }
+}
+
+// --- CONTROL GLOBAL DE CUENTAS (TABLA ÚNICA usuario + profesor_materia) ---
+async function listarUsuariosGlobal(req, res) {
+  try {
+    const [todos] = await pool.query(`
+      SELECT u.id_usuario AS id, u.id_usuario,
+             u.primer_nombre, u.segundo_nombre, u.primer_apellido, u.segundo_apellido,
+             u.tipo_documento, u.numero_documento, u.correo, u.telefono,
+             u.rol, u.especialidad, u.perlas_disponibles, u.bloqueado, u.activo,
+             u.ultimo_acceso, u.creado_en,
+             (SELECT c.nombre FROM matricula m INNER JOIN curso c ON c.id_curso = m.id_curso
+              WHERE m.id_estudiante = u.id_usuario AND m.estado = 'activa' AND m.activo = 1
+              ORDER BY m.anio_lectivo DESC, m.id_matricula DESC LIMIT 1) AS curso_actual,
+             (SELECT m.diagnostico_puntaje FROM matricula m
+              WHERE m.id_estudiante = u.id_usuario AND m.estado = 'activa' AND m.activo = 1
+              ORDER BY m.anio_lectivo DESC, m.id_matricula DESC LIMIT 1) AS diagnostico_puntaje
+      FROM usuario u
+      ORDER BY u.id_usuario DESC
+    `);
+
+    const [asigRows] = await pool.query(`
+      SELECT pm.id_profesor, pm.id_curso, pm.id_materia,
+             c.nombre AS curso_nombre, m.nombre AS materia_nombre
+      FROM profesor_materia pm
+      INNER JOIN curso c ON c.id_curso = pm.id_curso
+      INNER JOIN materia m ON m.id_materia = pm.id_materia
+      ORDER BY c.numero_grado ASC, m.id_materia ASC
+    `);
+
+    const asigPorProf = new Map();
+    for (const a of asigRows) {
+      if (!asigPorProf.has(a.id_profesor)) asigPorProf.set(a.id_profesor, []);
+      asigPorProf.get(a.id_profesor).push({
+        id_asignacion: `${a.id_curso}-${a.id_materia}`,
+        id_curso: a.id_curso,
+        id_materia: a.id_materia,
+        curso_nombre: a.curso_nombre,
+        materia_nombre: a.materia_nombre,
+      });
+    }
+
+    const usuarios = todos
+      .filter((u) => u.rol !== 'estudiante')
+      .map((u) => {
+        const asigs = u.rol === 'profesor' ? (asigPorProf.get(u.id_usuario) || []) : [];
+        return {
+          ...u,
+          tipo_cuenta: 'usuario',
+          asignaciones: asigs,
+          total_asignaciones: asigs.length,
+        };
+      });
+
+    const estudiantes = todos
+      .filter((u) => u.rol === 'estudiante')
+      .map((u) => ({ ...u, tipo_cuenta: 'usuario' }));
+
+    return res.json({ usuarios, estudiantes });
+  } catch (error) {
+    return res.status(500).json({ mensaje: 'Error al consultar cuentas del sistema.' });
+  }
+}
+
+async function crearUsuario(req, res) {
+  const conn = await pool.getConnection();
+  try {
+    const {
+      primer_nombre,
+      segundo_nombre,
+      primer_apellido,
+      segundo_apellido,
+      tipo_documento,
+      numero_documento,
+      correo,
+      contrasena,
+      telefono,
+      rol,
+      especialidad,
+      asignaciones,
+      id_curso,
+    } = req.body || {};
+
+    if (!primer_nombre || !primer_apellido || !correo || !contrasena) {
+      return res.status(400).json({ mensaje: 'Nombre, apellido, correo y contraseña son obligatorios.' });
+    }
+    if (String(contrasena).length < 6) {
+      return res.status(400).json({ mensaje: 'La contraseña debe tener al menos 6 caracteres.' });
+    }
+
+    const rolFinal = ['admin', 'academia', 'profesor', 'estudiante'].includes(rol) ? rol : 'academia';
+    const tipoDoc = normalizarTipoDocumento(tipo_documento);
+    const numDoc = String(numero_documento || '').trim() || null;
+
+    if (rolFinal === 'profesor' && (!tipoDoc || !numDoc || !String(especialidad || '').trim())) {
+      return res.status(400).json({
+        mensaje: 'Para registrar un profesor son obligatorios tipo y número de documento y especialidad.',
+      });
+    }
+
+    if (await correoExisteGlobal(correo)) {
+      return res.status(409).json({ mensaje: 'El correo ya está registrado en el sistema.' });
+    }
+
+    const hash = await bcrypt.hash(contrasena, 10);
+    const esEst = rolFinal === 'estudiante';
+
+    await conn.beginTransaction();
+
+    const [r] = await conn.query(
+      `INSERT INTO usuario
+        (primer_nombre, segundo_nombre, primer_apellido, segundo_apellido,
+         tipo_documento, numero_documento, correo, contrasena_hash,
+         telefono, rol, especialidad, perlas_disponibles,
+         cosmeticos_comprados_json, logros_json, historial_perlas_json, activo)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, 1)`,
+      [
+        primer_nombre.trim(),
+        String(segundo_nombre || '').trim() || null,
+        primer_apellido.trim(),
+        String(segundo_apellido || '').trim() || null,
+        tipoDoc,
+        numDoc,
+        correo.trim().toLowerCase(),
+        hash,
+        String(telefono || '').trim() || null,
+        rolFinal,
+        rolFinal === 'profesor' ? String(especialidad || 'General').trim() : null,
+        esEst ? '[]' : null,
+        esEst ? '[]' : null,
+        esEst ? '[]' : null,
+      ]
+    );
+
+    const nuevoId = r.insertId;
+
+    if (rolFinal === 'profesor' && Array.isArray(asignaciones)) {
+      for (const a of asignaciones) {
+        const cId = Number(a?.id_curso);
+        const mId = Number(a?.id_materia);
+        if (cId > 0 && mId > 0) {
+          await conn.query(
+            'INSERT IGNORE INTO profesor_materia (id_profesor, id_materia, id_curso) VALUES (?, ?, ?)',
+            [nuevoId, mId, cId]
+          );
+        }
+      }
+    }
+
+    if (esEst && Number(id_curso) > 0) {
+      const anioLectivo = new Date().getFullYear();
+      const [mRes] = await conn.query(
+        `INSERT INTO matricula
+          (id_estudiante, id_curso, registrado_por, anio_lectivo, nota_curso, notas_materias_json, estado, activo)
+         VALUES (?, ?, ?, ?, 0.00, '[]', 'activa', 1)`,
+        [nuevoId, Number(id_curso), req.usuario.id, anioLectivo]
+      );
+      await inicializarProgresoMatricula(conn, mRes.insertId, Number(id_curso));
+    }
+
+    await conn.commit();
+    return res.status(201).json({ mensaje: `Cuenta (${rolFinal}) creada exitosamente.`, id_usuario: nuevoId });
+  } catch (error) {
+    await conn.rollback();
+    if (error.code === 'ER_DUP_ENTRY') return res.status(409).json({ mensaje: 'Correo o documento duplicado.' });
+    return res.status(500).json({ mensaje: 'Error al crear la cuenta.' });
+  } finally {
+    conn.release();
+  }
+}
+
+async function asignarProfesorAdmin(req, res) {
+  try {
+    const idProfesor = Number(req.params.id);
+    const idCurso = Number(req.body?.id_curso);
+    const idMateria = Number(req.body?.id_materia);
+
+    if (!idProfesor || !idCurso || !idMateria) {
+      return res.status(400).json({ mensaje: 'Profesor, materia y curso son obligatorios.' });
+    }
+
+    const [rows] = await pool.query(
+      "SELECT id_usuario FROM usuario WHERE id_usuario = ? AND rol = 'profesor' LIMIT 1",
+      [idProfesor]
+    );
+    if (!rows.length) return res.status(404).json({ mensaje: 'Profesor no encontrado.' });
+
+    await pool.query(
+      'INSERT IGNORE INTO profesor_materia (id_profesor, id_materia, id_curso) VALUES (?, ?, ?)',
+      [idProfesor, idMateria, idCurso]
+    );
+
+    return res.status(201).json({ mensaje: 'Materia y curso asignados al profesor.' });
+  } catch (error) {
+    return res.status(500).json({ mensaje: 'Error al asignar materia y curso.' });
+  }
+}
+
+async function quitarAsignacionProfesorAdmin(req, res) {
+  try {
+    const idProfesor = Number(req.params.id);
+    const idCurso = Number(req.body?.id_curso ?? req.query.id_curso);
+    const idMateria = Number(req.body?.id_materia ?? req.query.id_materia);
+
+    const [rows] = await pool.query(
+      "SELECT id_usuario FROM usuario WHERE id_usuario = ? AND rol = 'profesor' LIMIT 1",
+      [idProfesor]
+    );
+    if (!rows.length) return res.status(404).json({ mensaje: 'Profesor no encontrado.' });
+
+    await pool.query(
+      'DELETE FROM profesor_materia WHERE id_profesor = ? AND id_materia = ? AND id_curso = ?',
+      [idProfesor, idMateria, idCurso]
+    );
+    return res.json({ mensaje: 'Asignación docente removida.' });
+  } catch (error) {
+    return res.status(500).json({ mensaje: 'Error al quitar asignación docente.' });
+  }
+}
+
+async function actualizarEstadoCuenta(req, res) {
+  try {
+    const { id } = req.params;
+    const { activo, bloqueado } = req.body;
+
+    const updates = [];
+    const params = [];
+    if (activo !== undefined) { updates.push('activo = ?'); params.push(Number(activo) ? 1 : 0); }
+    if (bloqueado !== undefined) {
+      updates.push('bloqueado = ?');
+      params.push(Number(bloqueado) ? 1 : 0);
+      if (Number(bloqueado) === 0) updates.push('intentos_fallidos = 0');
+    }
+    if (!updates.length) return res.status(400).json({ mensaje: 'Debes enviar activo o bloqueado.' });
+    params.push(id);
+
+    await pool.query(`UPDATE usuario SET ${updates.join(', ')} WHERE id_usuario = ?`, params);
+    return res.json({ mensaje: 'Estado de cuenta actualizado.' });
+  } catch (error) {
+    return res.status(500).json({ mensaje: 'Error al actualizar la cuenta.' });
+  }
+}
+
+module.exports = {
+  dashboard,
+  listarCatalogos,
+  listarMaterias,
+  crearMateria,
+  actualizarMateria,
+  estadoMateria,
+  listarUsuariosGlobal,
+  crearUsuario,
+  asignarProfesorAdmin,
+  quitarAsignacionProfesorAdmin,
+  actualizarEstadoCuenta,
+};

@@ -1,9 +1,18 @@
 const express = require('express');
-
 const router = express.Router();
+const {
+  cursosPublicos,
+  registroEstudiante,
+  login,
+  perfil,
+  actualizarPerfil,
+} = require('../controllers/authcontroller');
+const verificarToken = require('../middlewares/verificarToken');
 
-const { login, perfil } = require('../controllers/authcontroller');
-const verificartoken = require('../middlewares/verificarToken');
-router.post('/login', login );
-router.get('/perfil', verificartoken, perfil);
+router.get('/cursos', cursosPublicos);
+router.post('/registro', registroEstudiante);
+router.post('/login', login);
+router.get('/perfil', verificarToken, perfil);
+router.put('/perfil', verificarToken, actualizarPerfil);
+
 module.exports = router;

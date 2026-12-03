@@ -1,0 +1,23 @@
+const express = require('express');
+const router = express.Router();
+const verificarToken = require('../middlewares/verificarToken');
+const requerirRol = require('../middlewares/verificarRol');
+const ctrl = require('../controllers/adminController');
+
+router.use(verificarToken, requerirRol('admin'));
+
+router.get('/dashboard', ctrl.dashboard);
+router.get('/catalogos', ctrl.listarCatalogos);
+
+router.get('/materias', ctrl.listarMaterias);
+router.post('/materias', ctrl.crearMateria);
+router.put('/materias/:id', ctrl.actualizarMateria);
+router.patch('/materias/:id/estado', ctrl.estadoMateria);
+
+router.get('/usuarios', ctrl.listarUsuariosGlobal);
+router.post('/usuarios', ctrl.crearUsuario);
+router.post('/profesores/:id/asignaciones', ctrl.asignarProfesorAdmin);
+router.delete('/profesores/:id/asignaciones', ctrl.quitarAsignacionProfesorAdmin);
+router.patch('/usuarios/:tipo/:id/estado', ctrl.actualizarEstadoCuenta);
+
+module.exports = router;
