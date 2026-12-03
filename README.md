@@ -16,6 +16,5 @@ npm run dev
 
 ### Credenciales de Prueba (Todas en tabla `usuario`)
 - **Administrador (`admin`):** `admin@cerebrum.edu.co` / `Admin123*`
-- **Coordinación (`academia`):** `colegio@sanjose.edu.co` / `Academia123*`
 - **Profesor (`profesor`):** `prof.matematicas@sanjose.edu.co` / `Profesor123*`
 - **Estudiantes (`estudiante`):** `mateo.silva@sanjose.edu.co` / `Estudiante123*` y `sofia.rojas@sanjose.edu.co` / `Estudiante123*`
