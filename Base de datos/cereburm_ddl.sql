@@ -112,3 +112,21 @@ ALTER TABLE `usuario`
     AND (`rol` <> 'estudiante' OR `id_estudiante` IS NOT NULL)
     AND (`rol` <> 'profesor' OR `id_profesor` IS NOT NULL)
   );
+  --6. ADD COLUMN / MODIFY en usuario
+-- fecha de ultima modificacion 
+ALTER TABLE `usuario`
+  ADD COLUMN `actualizado_en` DATETIME NULL DEFAULT NULL
+  ON UPDATE CURRENT_TIMESTAMP AFTER `fecha_creacion`;
+
+ALTER TABLE `usuario`
+  MODIFY COLUMN `salt` CHAR(32) NULL DEFAULT NULL;
+
+--7. INDICES: create index / show index
+CREATE INDEX `idx_estudiantes_apellidos` ON `estudiantes` (`primer_apellido`, `primer_nombre`);
+CREATE INDEX `idx_matricula_fecha` ON `matricula` (`fecha_matricula`);
+CREATE INDEX `idx_suscripcion_est_estado` ON `suscripcion` (`id_estudiante`, `estado`, `fecha_fin`);
+CREATE INDEX `idx_usuario_rol` ON `usuario` (`rol`);
+CREATE INDEX `idx_preguntas_dificultad` ON `preguntas` (`dificultad`);
+
+SHOW INDEX FROM `usuario`;
+SHOW INDEX FROM `estudiantes`;
