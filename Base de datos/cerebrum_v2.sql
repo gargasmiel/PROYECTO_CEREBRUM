@@ -23,25 +23,34 @@ create table if not exists usuario(
   hash char(64) not null,
   salt char(32) not null,
   telefono varchar(20) not null,
-  perls_disponibles varchar(255) not null,
-  racha INT UNSIGNED(100) not null,
+  perls_disponibles INT UNSIGNED not null,
+  racha INT UNSIGNED not null,
   rol varchar(25) not null,
   estado boolean default true,
 
   constraint pk_usuario primary key (id_usuario),
-  constraint uq_usuario unique(numero_documento, correo),
+  constraint uq_usuario_documento UNIQUE (numero_documento),
+
+  constraint uq_usuario_correo UNIQUE (correo),
   constraint ch_usuario check(rol in ('admin','academia','profesor','estudiante'))
 )engine=InnoDB;
 
-create table usuario_matricula(
-  id_usuario int not null,
-  id_matricula int not null,
 
-  constraint pk_usuario_matricula primary key(id_usuario, id_matricula),
-  constraint fk_usuario foreign key(id_usuario) references usuario(id_usuario),
-  constraint fk_matricula foreign key(id_matricula) references matricula(id_matricula)
-) engine=InnoDB;
+CREATE TABLE IF NOT EXISTS matricula (
+    id_matricula INT NOT NULL AUTO_INCREMENT,
+    id_usuario INT NOT NULL,
+    nombre_academia VARCHAR(30) NOT NULL,
+    fecha_matricula DATE NOT NULL,
+    estado_matricula BOOLEAN DEFAULT TRUE,
 
-create table matricula(
-  
-)
+    CONSTRAINT pk_matricula
+        PRIMARY KEY (id_matricula),
+
+    CONSTRAINT uq_matricula_usuario
+        UNIQUE (id_usuario),
+
+    CONSTRAINT fk_matricula_usuario
+        FOREIGN KEY (id_usuario)
+        REFERENCES usuario(id_usuario)
+
+) ENGINE=InnoDB;
