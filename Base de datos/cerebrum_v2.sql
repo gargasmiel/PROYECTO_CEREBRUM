@@ -188,7 +188,7 @@ BEGIN
       SET MESSAGE_TEXT = 'Solo un usuario con rol Estudiante puede tener matricula';
   END IF;
 END$$
-   
+
 CREATE TRIGGER trg_usuario_materia_solo_profesor
 BEFORE INSERT ON usuario_materia
 FOR EACH ROW
