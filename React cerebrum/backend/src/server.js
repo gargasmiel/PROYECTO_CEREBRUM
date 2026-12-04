@@ -25,7 +25,11 @@ app.use('/api/contenido', contenidoRoutes);
 app.use('/api/estudiante', estudianteRoutes);
 
 app.use((req, res) => {
+<<<<<<< HEAD
+  res.status(404).json({ message: "el servidor esta en funcionamiento" });
+=======
   res.status(404).json({ mensaje: 'Ruta no encontrada en el servidor CEREBRUM.' });
+>>>>>>> 758b0fd877cbe4a710b4b448799d397ab7ec41ce
 });
 
 app.use((err, req, res, next) => {

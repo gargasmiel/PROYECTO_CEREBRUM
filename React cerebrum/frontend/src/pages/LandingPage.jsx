@@ -17,12 +17,7 @@ const ROLES = [
     'Control global del software institucional',
     ['Registra profesores con documento y especialidad', 'Asigna materias y cursos en profesor_materia', 'Crea nuevas asignaturas extensibles'],
   ],
-  [
-    'bi-building',
-    'Academia (Colegio)',
-    'Coordinación escolar de 1° a 11°',
-    ['Administra estudiantes y matrículas anuales', 'Promueve de grado con comparativo diagnóstico', 'Consulta reportes de notas por intento'],
-  ],
+
   [
     'bi-person-workspace',
     'Profesor',
@@ -196,7 +191,7 @@ export default function LandingPage() {
         <div className="container">
           <div className="mb-4">
             <div className="section-eyebrow">Ecosistema Unificado</div>
-            <h2 className="h3 fw-bold mb-1">4 Roles Conectados en una Misma Plataforma</h2>
+            <h2 className="h3 fw-bold mb-1">3 Roles Conectados en una Misma Plataforma</h2>
             <p className="text-muted small mb-0">Cada perfil accede exactamente a las herramientas que necesita sin pasos innecesarios.</p>
           </div>
 
