@@ -1,13 +1,17 @@
 {
   "name": "react-cerebrum",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "version": "4.2.0",
+  "description": "CEREBRUM v4.2 — Plataforma Institucional de Refuerzo Académico Escolar",
+  "main": "start-all.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "echo \"No test specified\" && exit 0",
+    "dev": "node start-all.js",
+    "start": "node start-all.js",
     "install:all": "npm install --prefix frontend && npm install --prefix backend",
-    "dev:frontend": "npm start --prefix frontend",
-    "dev:backend": "npm start --prefix backend"
+    "dev:frontend": "npm run dev --prefix frontend",
+    "dev:backend": "npm start --prefix backend",
+    "seed:backend": "npm run seed --prefix backend",
+    "build:frontend": "npm run build --prefix frontend"
   },
   "keywords": [],
   "author": "",

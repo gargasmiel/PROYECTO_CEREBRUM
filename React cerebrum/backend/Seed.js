@@ -1,2 +1,2 @@
-const bcrypt = require('bcryptjs');
-const pool = require()
+// Wrapper hacia el seeder oficial en src/seed.js
+require('./src/seed');
