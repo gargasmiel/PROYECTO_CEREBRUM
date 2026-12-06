@@ -29,7 +29,6 @@ export default function LoginPage() {
       const usr = await login(correo, contrasena);
       const rutas = {
         admin: '/admin',
-        academia: '/academia',
         profesor: '/profesor',
         estudiante: '/estudiante',
       };
@@ -69,7 +68,7 @@ export default function LoginPage() {
               </div>
 
               <div className="pt-3 border-top divider-light small banner-subtitle">
-                Los perfiles de Profesor y Academia son habilitados directamente por Administración.
+                Los perfiles de Profesor son habilitados directamente por Administración.
               </div>
             </div>
 
@@ -148,21 +147,7 @@ export default function LoginPage() {
                 </Link>
               </div>
 
-              <div className="border-top pt-3 mt-2">
-                <div className="small text-muted mb-2 fw-semibold">Accesos rápidos de demostración:</div>
-                <div className="d-flex flex-wrap gap-1">
-                  {DEMOS.map((d) => (
-                    <button
-                      key={d.correo}
-                      type="button"
-                      className="btn btn-outline-secondary btn-sm rounded-pill"
-                      onClick={() => { setCorreo(d.correo); setContrasena(d.pass); }}
-                    >
-                      <i className={`bi ${d.icon} me-1`}></i>{d.rol}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              
 
               <div className="text-center text-lg-start mt-4">
                 <Link to="/" className="small text-decoration-none fw-semibold">

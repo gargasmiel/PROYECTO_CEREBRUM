@@ -1,171 +1,265 @@
 import { useEffect, useState } from 'react';
-import {
-  getEstudiantesAcademia, crearEstudianteAcademia, estadoEstudianteAcademia,
-  getMatriculas, crearMatricula, promoverMatricula,
-} from '../../api/academiaService';
 import { getContenidoCatalogos } from '../../api/contenidoService';
+import {
+  crearEstudianteAcademia,
+  crearMatricula,
+  estadoEstudianteAcademia,
+  getEstudiantesAcademia,
+  getMatriculas,
+  promoverMatricula,
+} from '../../api/academiaService';
+
+const ANIO_ACTUAL = new Date().getFullYear();
+
+const ESTUDIANTE_INICIAL = {
+  primer_nombre: '',
+  primer_apellido: '',
+  tipo_documento: 'TI',
+  numero_documento: '',
+  correo: '',
+  contrasena: '',
+  telefono: '',
+};
 
 export default function AcademiaEstudiantesMatriculas() {
   const [estudiantes, setEstudiantes] = useState([]);
   const [matriculas, setMatriculas] = useState([]);
   const [cursos, setCursos] = useState([]);
-  const [fEst, setFEst] = useState({
-    primer_nombre: '', primer_apellido: '', tipo_documento: 'TI', numero_documento: '', correo: '', contrasena: '', telefono: '',
-  });
-  const [fMat, setFMat] = useState(() => ({ id_estudiante: '', id_curso: '5', anio_lectivo: new Date().getFullYear() }));
-  const [msg, setMsg] = useState('');
-  const [err, setErr] = useState('');
+  const [estudiante, setEstudiante] = useState(ESTUDIANTE_INICIAL);
+  const [matricula, setMatricula] = useState({ id_estudiante: '', id_curso: '', anio_lectivo: String(ANIO_ACTUAL) });
+  const [mensaje, setMensaje] = useState('');
+  const [error, setError] = useState('');
+  const [cargando, setCargando] = useState(true);
 
-  const cargar = async () => {
-    const [eData, mData, cat] = await Promise.all([getEstudiantesAcademia(), getMatriculas(), getContenidoCatalogos()]);
-    setEstudiantes(eData.estudiantes || []);
-    setMatriculas(mData.matriculas || []);
-    setCursos(cat.cursos || []);
-  };
+  async function cargar() {
+    try {
+      setError('');
+      const [estudiantesRes, matriculasRes, catalogos] = await Promise.all([
+        getEstudiantesAcademia(),
+        getMatriculas(),
+        getContenidoCatalogos(),
+      ]);
+      setEstudiantes(estudiantesRes.estudiantes || []);
+      setMatriculas(matriculasRes.matriculas || []);
+      setCursos(catalogos.cursos || []);
+      setMatricula((actual) => ({
+        ...actual,
+        id_estudiante: actual.id_estudiante || String(estudiantesRes.estudiantes?.find((e) => e.activo)?.id_usuario || ''),
+        id_curso: actual.id_curso || String(catalogos.cursos?.[0]?.id_curso || ''),
+      }));
+    } catch (err) {
+      setError(err?.response?.data?.mensaje || 'No se pudieron cargar estudiantes y matrículas.');
+    } finally {
+      setCargando(false);
+    }
+  }
+
   useEffect(() => {
-    Promise.all([getEstudiantesAcademia(), getMatriculas(), getContenidoCatalogos()]).then(([eData, mData, cat]) => {
-      setEstudiantes(eData.estudiantes || []);
-      setMatriculas(mData.matriculas || []);
-      setCursos(cat.cursos || []);
-    });
+    let vigente = true;
+    Promise.all([getEstudiantesAcademia(), getMatriculas(), getContenidoCatalogos()])
+      .then(([estudiantesRes, matriculasRes, catalogos]) => {
+        if (!vigente) return;
+        const lista = estudiantesRes.estudiantes || [];
+        setError('');
+        setEstudiantes(lista);
+        setMatriculas(matriculasRes.matriculas || []);
+        setCursos(catalogos.cursos || []);
+        setMatricula((actual) => ({
+          ...actual,
+          id_estudiante: actual.id_estudiante || String(lista.find((item) => item.activo)?.id_usuario || ''),
+          id_curso: actual.id_curso || String(catalogos.cursos?.[0]?.id_curso || ''),
+        }));
+      })
+      .catch((err) => {
+        if (vigente) setError(err?.response?.data?.mensaje || 'No se pudieron cargar estudiantes y matrículas.');
+      })
+      .finally(() => {
+        if (vigente) setCargando(false);
+      });
+    return () => { vigente = false; };
   }, []);
 
-  async function submitEst(e) {
+  async function registrarEstudiante(e) {
     e.preventDefault();
-    setMsg(''); setErr('');
+    setMensaje('');
+    setError('');
     try {
-      const r = await crearEstudianteAcademia(fEst);
-      setMsg(r.mensaje);
-      setFEst({ primer_nombre: '', primer_apellido: '', tipo_documento: 'TI', numero_documento: '', correo: '', contrasena: '', telefono: '' });
-      cargar();
-    } catch (ex) { setErr(ex?.response?.data?.mensaje || 'Error al crear estudiante.'); }
+      const resultado = await crearEstudianteAcademia(estudiante);
+      setMensaje(resultado.mensaje);
+      setEstudiante(ESTUDIANTE_INICIAL);
+      await cargar();
+    } catch (err) {
+      setError(err?.response?.data?.mensaje || 'No se pudo registrar al estudiante.');
+    }
   }
 
-  async function submitMat(e) {
+  async function matricular(e) {
     e.preventDefault();
-    setMsg(''); setErr('');
+    setMensaje('');
+    setError('');
     try {
-      const r = await crearMatricula(fMat);
-      setMsg(r.mensaje);
-      cargar();
-    } catch (ex) { setErr(ex?.response?.data?.mensaje || 'Error al matricular estudiante.'); }
+      const resultado = await crearMatricula({
+        ...matricula,
+        id_estudiante: Number(matricula.id_estudiante),
+        id_curso: Number(matricula.id_curso),
+        anio_lectivo: Number(matricula.anio_lectivo),
+      });
+      setMensaje(resultado.mensaje);
+      await cargar();
+    } catch (err) {
+      setError(err?.response?.data?.mensaje || 'No se pudo crear la matrícula.');
+    }
   }
 
-  async function promover(idMatricula) {
-    setMsg(''); setErr('');
+  async function cambiarEstado(item) {
+    setMensaje('');
+    setError('');
     try {
-      const r = await promoverMatricula(idMatricula);
-      setMsg(r.mensaje);
-      cargar();
-    } catch (ex) { setErr(ex?.response?.data?.mensaje || 'No se pudo promover.'); }
+      const resultado = await estadoEstudianteAcademia(item.id_usuario, !item.activo);
+      setMensaje(resultado.mensaje);
+      await cargar();
+    } catch (err) {
+      setError(err?.response?.data?.mensaje || 'No se pudo actualizar el estado del estudiante.');
+    }
   }
+
+  async function promover(item) {
+    setMensaje('');
+    setError('');
+    try {
+      const resultado = await promoverMatricula(item.id_matricula);
+      setMensaje(resultado.mensaje);
+      await cargar();
+    } catch (err) {
+      setError(err?.response?.data?.mensaje || 'No se pudo promover la matrícula.');
+    }
+  }
+
+  const estudiantesActivos = estudiantes.filter((item) => item.activo);
 
   return (
     <div className="vstack gap-4">
       <div className="page-header">
-        <div className="section-eyebrow">Coordinación Académica · Matrículas</div>
-        <h3 className="fw-bold mb-1">Estudiantes y Matrículas por Curso (1°–11°)</h3>
-        <p className="mb-0 text-muted small">Registra estudiantes, administra matrículas y promueve de grado para habilitar comparativos diagnósticos.</p>
+        <div className="section-eyebrow">Coordinación Académica · Comunidad</div>
+        <h3 className="fw-bold mb-1">Estudiantes y Matrículas</h3>
+        <p className="mb-0 text-muted small">Registra estudiantes, crea matrículas por curso y consulta su estado académico.</p>
       </div>
 
-      {msg && <div className="alert alert-success py-2 mb-0">{msg}</div>}
-      {err && <div className="alert alert-danger py-2 mb-0">{err}</div>}
+      {mensaje && <div className="alert alert-success py-2 mb-0">{mensaje}</div>}
+      {error && <div className="alert alert-danger py-2 mb-0">{error}</div>}
 
       <div className="row g-3">
-        <div className="col-lg-4 vstack gap-3">
-          <div className="card stat-card p-4">
-            <h6 className="fw-bold mb-3">Registrar Estudiante</h6>
-            <form onSubmit={submitEst} className="vstack gap-2">
-              <input className="form-control form-control-sm" placeholder="Primer Nombre *" value={fEst.primer_nombre} onChange={(e) => setFEst({ ...fEst, primer_nombre: e.target.value })} required />
-              <input className="form-control form-control-sm" placeholder="Primer Apellido *" value={fEst.primer_apellido} onChange={(e) => setFEst({ ...fEst, primer_apellido: e.target.value })} required />
-              <div className="row g-2">
-                <div className="col-4">
-                  <select className="form-select form-select-sm" value={fEst.tipo_documento} onChange={(e) => setFEst({ ...fEst, tipo_documento: e.target.value })}>
-                    <option value="TI">TI</option>
-                    <option value="CC">CC</option>
-                    <option value="RC">RC</option>
-                    <option value="CE">CE</option>
-                    <option value="PAS">PAS</option>
-                  </select>
-                </div>
-                <div className="col-8"><input className="form-control form-control-sm" placeholder="Documento *" value={fEst.numero_documento} onChange={(e) => setFEst({ ...fEst, numero_documento: e.target.value })} required /></div>
+        <div className="col-lg-6">
+          <div className="card stat-card p-4 h-100">
+            <h5 className="fw-bold mb-3">Registrar estudiante</h5>
+            <form onSubmit={registrarEstudiante} className="row g-3">
+              <div className="col-sm-6">
+                <label className="form-label small fw-semibold">Primer nombre *</label>
+                <input className="form-control" value={estudiante.primer_nombre} onChange={(e) => setEstudiante({ ...estudiante, primer_nombre: e.target.value })} required />
               </div>
-              <input type="email" className="form-control form-control-sm" placeholder="Correo de login *" value={fEst.correo} onChange={(e) => setFEst({ ...fEst, correo: e.target.value })} required />
-              <input type="password" className="form-control form-control-sm" placeholder="Contraseña *" value={fEst.contrasena} onChange={(e) => setFEst({ ...fEst, contrasena: e.target.value })} required />
-              <button className="btn btn-primary btn-sm fw-semibold mt-1">Registrar Estudiante</button>
-            </form>
-          </div>
-
-          <div className="card stat-card p-4">
-            <h6 className="fw-bold mb-3">Matricular en Curso (1° a 11°)</h6>
-            <form onSubmit={submitMat} className="vstack gap-2">
-              <select className="form-select form-select-sm" value={fMat.id_estudiante} onChange={(e) => setFMat({ ...fMat, id_estudiante: e.target.value })} required>
-                <option value="">Selecciona estudiante...</option>
-                {estudiantes.filter((e) => e.activo).map((e) => (
-                  <option key={e.id_estudiante} value={e.id_estudiante}>{e.primer_nombre} {e.primer_apellido} ({e.numero_documento})</option>
-                ))}
-              </select>
-              <select className="form-select form-select-sm" value={fMat.id_curso} onChange={(e) => setFMat({ ...fMat, id_curso: e.target.value })}>
-                {cursos.map((c) => <option key={c.id_curso} value={c.id_curso}>{c.nombre}</option>)}
-              </select>
-              <input type="number" className="form-control form-control-sm" value={fMat.anio_lectivo} onChange={(e) => setFMat({ ...fMat, anio_lectivo: e.target.value })} />
-              <button className="btn btn-success btn-sm fw-semibold mt-1">Matricular</button>
+              <div className="col-sm-6">
+                <label className="form-label small fw-semibold">Primer apellido *</label>
+                <input className="form-control" value={estudiante.primer_apellido} onChange={(e) => setEstudiante({ ...estudiante, primer_apellido: e.target.value })} required />
+              </div>
+              <div className="col-sm-4">
+                <label className="form-label small fw-semibold">Tipo de documento *</label>
+                <select className="form-select" value={estudiante.tipo_documento} onChange={(e) => setEstudiante({ ...estudiante, tipo_documento: e.target.value })}>
+                  {['TI', 'CC', 'CE', 'PAS', 'RC'].map((tipo) => <option key={tipo}>{tipo}</option>)}
+                </select>
+              </div>
+              <div className="col-sm-8">
+                <label className="form-label small fw-semibold">Número de documento *</label>
+                <input className="form-control" value={estudiante.numero_documento} onChange={(e) => setEstudiante({ ...estudiante, numero_documento: e.target.value })} required />
+              </div>
+              <div className="col-sm-6">
+                <label className="form-label small fw-semibold">Correo *</label>
+                <input type="email" className="form-control" value={estudiante.correo} onChange={(e) => setEstudiante({ ...estudiante, correo: e.target.value })} required />
+              </div>
+              <div className="col-sm-6">
+                <label className="form-label small fw-semibold">Contraseña *</label>
+                <input type="password" minLength="6" className="form-control" value={estudiante.contrasena} onChange={(e) => setEstudiante({ ...estudiante, contrasena: e.target.value })} required />
+              </div>
+              <div className="col-sm-6">
+                <label className="form-label small fw-semibold">Teléfono</label>
+                <input className="form-control" value={estudiante.telefono} onChange={(e) => setEstudiante({ ...estudiante, telefono: e.target.value })} />
+              </div>
+              <div className="col-12"><button className="btn btn-primary">Registrar estudiante</button></div>
             </form>
           </div>
         </div>
 
-        <div className="col-lg-8 vstack gap-3">
-          <div className="card stat-card p-4">
-            <h6 className="fw-bold mb-3">Matrículas Registradas ({matriculas.length})</h6>
-            <div className="table-responsive">
-              <table className="table table-modern align-middle mb-0">
-                <thead><tr><th>Estudiante</th><th>Curso</th><th>Año</th><th>Promedio</th><th>Diag.</th><th>Estado</th><th>Acción</th></tr></thead>
-                <tbody>
-                  {matriculas.map((m) => (
-                    <tr key={m.id_matricula}>
-                      <td className="small fw-semibold">{m.estudiante_nombre}</td>
-                      <td>{m.curso_nombre}</td>
-                      <td>{m.anio_lectivo}</td>
-                      <td className="fw-bold">{Number(m.nota_curso ?? 0).toFixed(2)}</td>
-                      <td><span className={`badge ${m.tiene_diagnostico ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning-emphasis'}`}>{m.tiene_diagnostico ? 'Sí' : 'Pendiente'}</span></td>
-                      <td><span className={`badge ${m.estado === 'activa' ? 'bg-success' : 'bg-secondary'}`}>{m.estado}</span></td>
-                      <td>
-                        {m.estado === 'activa' && m.numero_grado < 11 && (
-                          <button className="btn btn-outline-primary btn-sm" onClick={() => promover(m.id_matricula)}>
-                            Promover a {m.numero_grado + 1}°
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+        <div className="col-lg-6">
+          <div className="card stat-card p-4 h-100">
+            <h5 className="fw-bold mb-3">Crear matrícula</h5>
+            <form onSubmit={matricular} className="vstack gap-3">
+              <div>
+                <label className="form-label small fw-semibold">Estudiante activo</label>
+                <select className="form-select" value={matricula.id_estudiante} onChange={(e) => setMatricula({ ...matricula, id_estudiante: e.target.value })} required>
+                  <option value="">Selecciona un estudiante</option>
+                  {estudiantesActivos.map((item) => <option key={item.id_usuario} value={item.id_usuario}>{item.primer_nombre} {item.primer_apellido} · {item.correo}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="form-label small fw-semibold">Curso</label>
+                <select className="form-select" value={matricula.id_curso} onChange={(e) => setMatricula({ ...matricula, id_curso: e.target.value })} required>
+                  <option value="">Selecciona un curso</option>
+                  {cursos.map((curso) => <option key={curso.id_curso} value={curso.id_curso}>{curso.nombre}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="form-label small fw-semibold">Año lectivo</label>
+                <input type="number" min="2000" max="2200" className="form-control" value={matricula.anio_lectivo} onChange={(e) => setMatricula({ ...matricula, anio_lectivo: e.target.value })} required />
+              </div>
+              <button className="btn btn-primary" disabled={!estudiantesActivos.length || !cursos.length}>Crear matrícula</button>
+            </form>
           </div>
+        </div>
+      </div>
 
-          <div className="card stat-card p-4">
-            <h6 className="fw-bold mb-3">Estudiantes Afiliados ({estudiantes.length})</h6>
-            <div className="table-responsive">
-              <table className="table table-modern align-middle mb-0">
-                <thead><tr><th>Nombre</th><th>Documento / Correo</th><th>Curso</th><th>Perlas</th><th>Estado</th></tr></thead>
-                <tbody>
-                  {estudiantes.map((e) => (
-                    <tr key={e.id_estudiante}>
-                      <td className="small fw-semibold">{e.primer_nombre} {e.primer_apellido}</td>
-                      <td className="small">{e.tipo_documento} {e.numero_documento} · {e.correo}</td>
-                      <td className="small">{e.curso_actual || 'Sin matrícula'}</td>
-                      <td><span className="badge badge-brand-soft">{e.perlas_disponibles}</span></td>
-                      <td>
-                        <button className={`btn btn-sm ${e.activo ? 'btn-outline-danger' : 'btn-outline-success'}`} onClick={() => estadoEstudianteAcademia(e.id_estudiante, e.activo ? 0 : 1).then(cargar)}>
-                          {e.activo ? 'Desactivar' : 'Activar'}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+      <div className="card stat-card p-4">
+        <h5 className="fw-bold mb-3">Estudiantes ({estudiantes.length})</h5>
+        <div className="table-responsive">
+          <table className="table table-modern align-middle mb-0">
+            <thead><tr><th>Estudiante</th><th>Correo</th><th>Curso actual</th><th>Estado</th><th></th></tr></thead>
+            <tbody>
+              {estudiantes.map((item) => (
+                <tr key={item.id_usuario}>
+                  <td className="fw-semibold">{item.primer_nombre} {item.primer_apellido}</td>
+                  <td>{item.correo}</td>
+                  <td>{item.curso_actual || 'Sin matrícula activa'}</td>
+                  <td><span className={`badge ${item.activo ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'}`}>{item.activo ? 'Activo' : 'Inactivo'}</span></td>
+                  <td><button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => cambiarEstado(item)}>{item.activo ? 'Desactivar' : 'Activar'}</button></td>
+                </tr>
+              ))}
+              {!cargando && estudiantes.length === 0 && <tr><td colSpan="5" className="text-center text-muted py-4">No hay estudiantes registrados.</td></tr>}
+              {cargando && <tr><td colSpan="5" className="text-center text-muted py-4">Cargando estudiantes...</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="card stat-card p-4">
+        <h5 className="fw-bold mb-3">Matrículas ({matriculas.length})</h5>
+        <div className="table-responsive">
+          <table className="table table-modern align-middle mb-0">
+            <thead><tr><th>Estudiante</th><th>Curso</th><th>Año</th><th>Nota</th><th>Estado</th><th></th></tr></thead>
+            <tbody>
+              {matriculas.map((item) => (
+                <tr key={item.id_matricula}>
+                  <td>{item.estudiante_nombre}<br /><small className="text-muted">{item.estudiante_correo}</small></td>
+                  <td>{item.curso_nombre}</td>
+                  <td>{item.anio_lectivo}</td>
+                  <td>{Number(item.nota_curso ?? 0).toFixed(2)}</td>
+                  <td><span className={`badge ${item.estado === 'activa' ? 'bg-success-subtle text-success' : 'badge-neutral'}`}>{item.estado}</span></td>
+                  <td>{item.estado === 'activa' && Number(item.numero_grado) < 11 && (
+                    <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => promover(item)}>Promover</button>
+                  )}</td>
+                </tr>
+              ))}
+              {!cargando && matriculas.length === 0 && <tr><td colSpan="6" className="text-center text-muted py-4">No hay matrículas para mostrar.</td></tr>}
+              {cargando && <tr><td colSpan="6" className="text-center text-muted py-4">Cargando matrículas...</td></tr>}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>

@@ -110,7 +110,7 @@ export default function RegistroPage() {
 
               <div className="mt-4 pt-3 border-top divider-light small banner-subtitle">
                 <i className="bi bi-shield-lock me-1"></i>
-                ¿Eres Profesor o Coordinador? Tu cuenta y asignaciones se crean desde Administración.
+                ¿Eres Profesor?  Tu cuenta y asignaciones se crean desde Administración.
               </div>
             </div>
 
@@ -192,7 +192,7 @@ export default function RegistroPage() {
                     <option value="CC">CC — Cédula</option>
                     <option value="RC">RC — Registro Civil</option>
                     <option value="CE">CE — Cédula Extranjería</option>
-                    <option value="PAS">PAS — Pasaporte</option>
+                    <option value="PAS">PASS — Pasaporte</option>
                   </select>
                 </div>
                 <div className="col-md-4">
