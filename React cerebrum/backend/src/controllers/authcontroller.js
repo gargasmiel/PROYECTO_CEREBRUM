@@ -20,6 +20,7 @@ function emitirToken(perfil) {
     tipoCuenta: 'usuario',
     rol: perfil.rol,
     correo: perfil.correo,
+    tv: Number(tokenVersion) || 0,
   };
   return jwt.sign(payload, process.env.JWT_SECRET || JWT_FALLBACK, {
     expiresIn: process.env.JWT_EXPIRES_IN || '8h',
@@ -255,7 +256,10 @@ async function actualizarPerfil(req, res) {
         return res.status(400).json({ mensaje: 'La contraseña actual es incorrecta.' });
       }
       const hash = await bcrypt.hash(contrasena_nueva, 10);
-      await pool.query('UPDATE usuario SET contrasena_hash = ? WHERE id_usuario = ?', [hash, idVal]);
+      await pool.query(
+      'UPDATE usuario SET contrasena_hash = ?, debe_cambiar_contrasena = 0 WHERE id_usuario = ?',
+        [hash, idVal]
+      );
     }
 
     if (primer_nombre && primer_apellido) {

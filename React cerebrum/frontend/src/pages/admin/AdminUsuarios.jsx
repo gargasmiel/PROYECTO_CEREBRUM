@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useAuth } from '../../context/useAuth';
 import {
   getUsuariosGlobal,
   getAdminCatalogos,
@@ -6,6 +7,7 @@ import {
   asignarProfesorAdmin,
   quitarAsignacionAdmin,
   estadoCuentaGlobal,
+  restablecerContrasenaAdmin,
 } from '../../api/adminService';
 
 const FORM_INICIAL = {
@@ -24,6 +26,8 @@ const FORM_INICIAL = {
 };
 
 export default function AdminUsuarios() {
+  const { usuario: yo } = useAuth();
+  const [claveTemp, setClaveTemp] = useState(null);
   const [tab, setTab] = useState('personal');
   const [busqueda, setBusqueda] = useState('');
   const [usuarios, setUsuarios] = useState([]);
@@ -141,6 +145,29 @@ export default function AdminUsuarios() {
     cargarTodo();
   }
 
+  async function restablecerClave(item) {
+    setMsg('');
+    setErr('');
+    setClaveTemp(null);
+    const ok = window.confirm(
+      `¿Restablecer la contraseña de ${item.primer_nombre} ${item.primer_apellido}?\n\n` +
+      'Se generará una clave temporal, se cerrarán sus sesiones abiertas y deberá cambiarla al ingresar.'
+    );
+    if (!ok) return;
+    try {
+      const r = await restablecerContrasenaAdmin(item.id_usuario);
+      setClaveTemp({
+        correo: r.correo,
+        clave: r.contrasena_temporal,
+        nombre: `${item.primer_nombre} ${item.primer_apellido}`,
+      });
+      setMsg(r.mensaje);
+      await cargarTodo();
+    } catch (ex) {
+      setErr(ex?.response?.data?.mensaje || 'No se pudo restablecer la contraseña.');
+    }
+  }
+
   async function desbloquear(item) {
     await estadoCuentaGlobal('usuario', item.id, { bloqueado: 0 });
     cargarTodo();
@@ -173,6 +200,29 @@ export default function AdminUsuarios() {
           </span>
         </div>
       </div>
+
+      {claveTemp && (
+        <div className="alert alert-warning border-warning mb-0">
+          <div className="fw-bold mb-1"><i className="bi bi-key-fill me-1"></i>Clave temporal para {claveTemp.nombre}</div>
+          <div className="small mb-2">
+            Usuario: <strong>{claveTemp.correo}</strong>. Esta clave se muestra una sola vez; entrégala por un canal seguro.
+            Al ingresar, el sistema le exigirá cambiarla.
+          </div>
+          <div className="d-flex flex-wrap align-items-center gap-2">
+            <code className="fs-5 px-3 py-1 bg-white border rounded user-select-all">{claveTemp.clave}</code>
+            <button
+              type="button"
+              className="btn btn-outline-dark btn-sm"
+              onClick={() => navigator.clipboard?.writeText(claveTemp.clave)}
+            >
+              <i className="bi bi-clipboard me-1"></i>Copiar
+            </button>
+            <button type="button" className="btn btn-dark btn-sm" onClick={() => setClaveTemp(null)}>
+              Ya la entregué, ocultar
+            </button>
+          </div>
+        </div>
+      )}
 
       {msg && (
         <div className="alert alert-success py-2 mb-0 d-flex align-items-center gap-2">
@@ -448,6 +498,11 @@ export default function AdminUsuarios() {
                           {u.bloqueado ? (
                             <button className="btn btn-outline-primary btn-sm" onClick={() => desbloquear(u)}>Desbloquear</button>
                           ) : null}
+                          {u.id_usuario !== yo?.id_usuario && (
+                            <button className="btn btn-outline-warning btn-sm" title="Restablecer contraseña" onClick={() => restablecerClave(u)}>
+                              <i className="bi bi-key"></i>
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -493,6 +548,9 @@ export default function AdminUsuarios() {
                         {e.activo ? 'Desactivar' : 'Activar'}
                       </button>
                       {e.bloqueado ? <button className="btn btn-outline-primary btn-sm" onClick={() => desbloquear(e)}>Desbloquear</button> : null}
+                      <button className="btn btn-outline-warning btn-sm" title="Restablecer contraseña" onClick={() => restablecerClave(e)}>
+                        <i className="bi bi-key"></i>
+                      </button>
                     </td>
                   </tr>
                 ))}

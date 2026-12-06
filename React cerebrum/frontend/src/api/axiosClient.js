@@ -15,4 +15,19 @@ axiosClient.interceptors.request.use((config) => {
   return config;
 });
 
+axiosClient.interceptors.response.use(
+  (resp) => resp,
+  (error) => {
+    const status = error?.response?.status;
+    const url = error?.config?.url || '';
+    // Sesión invalidada (token vencido, cuenta desactivada o clave restablecida por un admin)
+    if (status === 401 && localStorage.getItem('token') && !url.includes('/auth/login')) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('usuario');
+      window.location.assign('/login');
+    }
+    return Promise.reject(error);
+  }
+);
+
 export default axiosClient;

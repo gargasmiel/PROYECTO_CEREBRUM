@@ -15,3 +15,8 @@ export const asignarProfesorAdmin = (idProf, payload) =>
 export const quitarAsignacionAdmin = (idProf, idCurso, idMateria) =>
   axiosClient.delete(`/admin/profesores/${idProf}/asignaciones`, { params: { id_curso: idCurso, id_materia: idMateria } }).then((r) => r.data);
 export const estadoCuentaGlobal = (tipo, id, payload) => axiosClient.patch(`/admin/usuarios/${tipo}/${id}/estado`, payload).then((r) => r.data);
+
+export const restablecerContrasenaAdmin = (id) =>
+  axiosClient.post(`/admin/usuarios/${id}/restablecer-contrasena`).then((r) => r.data);
+export const getAuditoriaAdmin = (limite = 50) =>
+  axiosClient.get('/admin/auditoria', { params: { limite } }).then((r) => r.data);
