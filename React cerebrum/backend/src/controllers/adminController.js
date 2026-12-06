@@ -1,10 +1,33 @@
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 const pool = require('../config/db');
 const {
   correoExisteGlobal,
   normalizarTipoDocumento,
   inicializarProgresoMatricula,
 } = require('../utils/cuentaHelper');
+
+// Alfabeto sin caracteres ambiguos (0/O, 1/l/I) para que la clave temporal sea fácil de dictar.
+const ALFABETO_TEMPORAL = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+
+function generarContrasenaTemporal(longitud = 12) {
+  let out = '';
+  for (let i = 0; i < longitud; i += 1) {
+    out += ALFABETO_TEMPORAL[crypto.randomInt(ALFABETO_TEMPORAL.length)];
+  }
+  return out;
+}
+
+async function registrarAuditoria(conn, req, accion, idObjetivo, detalle) {
+  try {
+    await conn.query(
+      'INSERT INTO auditoria_admin (id_admin, accion, id_objetivo, detalle, ip) VALUES (?, ?, ?, ?, ?)',
+      [req.usuario.id, accion, idObjetivo || null, detalle ? String(detalle).slice(0, 300) : null, req.ip || null]
+    );
+  } catch (e) {
+    console.error('No se pudo registrar auditoría:', e.message);
+  }
+}
 
 async function dashboard(req, res) {
   try {
@@ -325,6 +348,10 @@ async function actualizarEstadoCuenta(req, res) {
     const { id } = req.params;
     const { activo, bloqueado } = req.body;
 
+    if (Number(id) === Number(req.usuario.id) && activo !== undefined && !Number(activo)) {
+      return res.status(400).json({ mensaje: 'No puedes desactivar tu propia cuenta.' });
+    }
+
     const updates = [];
     const params = [];
     if (activo !== undefined) { updates.push('activo = ?'); params.push(Number(activo) ? 1 : 0); }
@@ -336,10 +363,72 @@ async function actualizarEstadoCuenta(req, res) {
     if (!updates.length) return res.status(400).json({ mensaje: 'Debes enviar activo o bloqueado.' });
     params.push(id);
 
-    await pool.query(`UPDATE usuario SET ${updates.join(', ')} WHERE id_usuario = ?`, params);
+    const [r] = await pool.query(`UPDATE usuario SET ${updates.join(', ')} WHERE id_usuario = ?`, params);
+    if (!r.affectedRows) return res.status(404).json({ mensaje: 'Cuenta no encontrada.' });
+    await registrarAuditoria(pool, req, 'estado_cuenta', Number(id), JSON.stringify({ activo, bloqueado }));
     return res.json({ mensaje: 'Estado de cuenta actualizado.' });
   } catch (error) {
     return res.status(500).json({ mensaje: 'Error al actualizar la cuenta.' });
+  }
+}
+
+async function restablecerContrasena(req, res) {
+  try {
+    const idObjetivo = Number(req.params.id);
+    if (!idObjetivo) return res.status(400).json({ mensaje: 'Identificador de usuario inválido.' });
+    if (idObjetivo === Number(req.usuario.id)) {
+      return res.status(400).json({ mensaje: 'Para cambiar tu propia contraseña usa "Mi Perfil".' });
+    }
+
+    const [rows] = await pool.query(
+      'SELECT id_usuario, correo, rol FROM usuario WHERE id_usuario = ? LIMIT 1',
+      [idObjetivo]
+    );
+    if (!rows.length) return res.status(404).json({ mensaje: 'Usuario no encontrado.' });
+
+    const temporal = generarContrasenaTemporal();
+    const hash = await bcrypt.hash(temporal, 10);
+
+    // token_version + 1 invalida cualquier sesión abierta del usuario (ver verificarToken).
+    await pool.query(
+      `UPDATE usuario
+       SET contrasena_hash = ?, debe_cambiar_contrasena = 1,
+           intentos_fallidos = 0, bloqueado = 0,
+           token_version = IF(token_version >= 65535, 0, token_version + 1)
+       WHERE id_usuario = ?`,
+      [hash, idObjetivo]
+    );
+
+    await registrarAuditoria(pool, req, 'reset_contrasena', idObjetivo, `Reseteo de ${rows[0].correo} (${rows[0].rol})`);
+
+    res.set('Cache-Control', 'no-store');
+    return res.json({
+      mensaje: 'Contraseña restablecida. Entrégala al usuario por un canal seguro: no se volverá a mostrar.',
+      contrasena_temporal: temporal,
+      correo: rows[0].correo,
+    });
+  } catch (error) {
+    console.error('Error al restablecer contraseña:', error);
+    return res.status(500).json({ mensaje: 'Error al restablecer la contraseña.' });
+  }
+}
+
+async function listarAuditoria(req, res) {
+  try {
+    const limite = Math.min(Math.max(Number(req.query.limite) || 50, 1), 200);
+    const [filas] = await pool.query(
+      `SELECT a.id_auditoria, a.accion, a.id_objetivo, a.detalle, a.ip, a.creado_en,
+              CONCAT(ad.primer_nombre, ' ', ad.primer_apellido) AS admin_nombre,
+              CONCAT(ob.primer_nombre, ' ', ob.primer_apellido) AS objetivo_nombre
+       FROM auditoria_admin a
+       INNER JOIN usuario ad ON ad.id_usuario = a.id_admin
+       LEFT JOIN usuario ob ON ob.id_usuario = a.id_objetivo
+       ORDER BY a.id_auditoria DESC LIMIT ?`,
+      [limite]
+    );
+    return res.json({ auditoria: filas });
+  } catch (error) {
+    return res.status(500).json({ mensaje: 'Error al consultar la auditoría.' });
   }
 }
 
@@ -355,4 +444,6 @@ module.exports = {
   asignarProfesorAdmin,
   quitarAsignacionProfesorAdmin,
   actualizarEstadoCuenta,
+  restablecerContrasena,
+  listarAuditoria,
 };

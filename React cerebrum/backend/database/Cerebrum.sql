@@ -47,6 +47,8 @@ CREATE TABLE IF NOT EXISTS `usuario` (
   `historial_perlas_json` TEXT NULL DEFAULT NULL,
   `intentos_fallidos` TINYINT UNSIGNED NOT NULL DEFAULT 0,
   `bloqueado` TINYINT(1) NOT NULL DEFAULT 0,
+  `debe_cambiar_contrasena` TINYINT(1) NOT NULL DEFAULT 0,
+  `token_version` SMALLINT UNSIGNED NOT NULL DEFAULT 0,
   `ultimo_acceso` DATETIME NULL DEFAULT NULL,
   `activo` TINYINT(1) NOT NULL DEFAULT 1,
   `creado_en` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -292,4 +294,22 @@ CREATE TABLE IF NOT EXISTS `evaluacion` (
   CONSTRAINT `chk_ev_nota` CHECK (`nota` BETWEEN 0.00 AND 5.00),
   CONSTRAINT `chk_ev_aprobado` CHECK (`aprobado` IN (0, 1)),
   CONSTRAINT `chk_ev_json_resp` CHECK (JSON_VALID(`respuestas_json`))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------------
+-- 5. AUDITORÍA DE ACCIONES ADMINISTRATIVAS (reseteos de clave, bloqueos, etc.)
+-- ----------------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS `auditoria_admin` (
+  `id_auditoria` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_admin` INT UNSIGNED NOT NULL,
+  `accion` VARCHAR(40) NOT NULL,
+  `id_objetivo` INT UNSIGNED NULL DEFAULT NULL,
+  `detalle` VARCHAR(300) NULL DEFAULT NULL,
+  `ip` VARCHAR(45) NULL DEFAULT NULL,
+  `creado_en` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_auditoria`),
+  KEY `idx_aud_admin` (`id_admin`, `creado_en`),
+  KEY `idx_aud_objetivo` (`id_objetivo`),
+  CONSTRAINT `fk_aud_admin` FOREIGN KEY (`id_admin`) REFERENCES `usuario` (`id_usuario`) ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

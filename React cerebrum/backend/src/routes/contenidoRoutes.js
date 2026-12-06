@@ -1,10 +1,10 @@
-const express = require('express');
+ const express = require('express');
 const router = express.Router();
 const verificarToken = require('../middlewares/verificarToken');
 const requerirRol = require('../middlewares/verificarRol');
 const ctrl = require('../controllers/contenidoController');
 
-router.use(verificarToken, requerirRol('academia', 'profesor'));
+router.use(verificarToken, requerirRol('admin', 'academia', 'profesor'));
 
 router.get('/catalogos', ctrl.catalogos);
 router.get('/materias', ctrl.listarMaterias);

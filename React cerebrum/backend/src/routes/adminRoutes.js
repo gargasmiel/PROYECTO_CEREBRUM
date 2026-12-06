@@ -19,5 +19,8 @@ router.post('/usuarios', ctrl.crearUsuario);
 router.post('/profesores/:id/asignaciones', ctrl.asignarProfesorAdmin);
 router.delete('/profesores/:id/asignaciones', ctrl.quitarAsignacionProfesorAdmin);
 router.patch('/usuarios/:tipo/:id/estado', ctrl.actualizarEstadoCuenta);
+router.post('/usuarios/:id/restablecer-contrasena', ctrl.restablecerContrasena);
+
+router.get('/auditoria', ctrl.listarAuditoria);
 
 module.exports = router;

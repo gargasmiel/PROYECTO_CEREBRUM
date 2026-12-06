@@ -18,7 +18,7 @@ async function obtenerAsignacionesDocente(idProfesor) {
 }
 
 async function profesorTieneAcceso(usuario, idCurso, idMateria) {
-  if (usuario.rol === 'academia') return true;
+  if (usuario.rol === 'academia' || usuario.rol === 'admin') return true;
   if (usuario.rol !== 'profesor') return false;
   const [rows] = await pool.query(
     'SELECT 1 FROM profesor_materia WHERE id_profesor = ? AND id_curso = ? AND id_materia = ? LIMIT 1',
