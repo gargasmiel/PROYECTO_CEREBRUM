@@ -78,14 +78,14 @@ export default function LandingPage() {
           <div className="row align-items-center g-5">
             <div className="col-lg-6">
               <span className="badge badge-brand-soft rounded-pill px-3 py-2 mb-3">
-                Software Completo Institucional · Grados 1° a 11°
+                Software Completo Institucional Para Grados 1° a 11°
               </span>
               <h1 className="display-5 fw-bold mb-3 lh-sm">
                 Refuerzo académico <span className="text-primary">claro y medible</span> para todo el colegio
               </h1>
               <p className="text-muted fs-6 lh-base mb-4">
-                Unifica diagnóstico inicial, Biblioteca de lectura obligatoria, niveles evaluables 100% ABCD al 80%,
-                boletín jerárquico por intento y gamificación con Perlas en Español, Sociales, Ciencias Naturales y Matemáticas.
+                Unifica diagnóstico inicial, Biblioteca de lectura obligatoria, niveles evaluables,
+                boletín por intento y gamificación con Perlas en Español, Sociales, Ciencias Naturales y Matemáticas.
               </p>
 
               <div className="d-flex flex-wrap gap-2 mb-4">
@@ -101,10 +101,10 @@ export default function LandingPage() {
 
               <div className="row g-3 pt-3 border-top">
                 {[
-                  ['1°–11°', 'Grados activos'],
+                  ['1° a 11°', 'Grados activos'],
                   ['4+', 'Materias extensibles'],
                   ['80%', 'Dominio requerido'],
-                  ['15 ABCD', 'Diagnóstico por curso'],
+                  ['15', 'Diagnóstico por curso'],
                 ].map(([num, lbl]) => (
                   <div className="col-6 col-sm-3" key={lbl}>
                     <div className="fw-bold fs-5 text-primary tabular-nums">{num}</div>
@@ -130,14 +130,14 @@ export default function LandingPage() {
                   <div className="p-3 rounded-3 border bg-light d-flex justify-content-between align-items-center gap-2">
                     <div>
                       <div className="section-eyebrow">Encuesta Diagnóstica</div>
-                      <div className="fw-bold small">Evolución 4° (66.7%) a 5° (86.7%)</div>
+                      <div className="fw-bold small">Evolución 4° (66.7%), 5° (86.7%)</div>
                     </div>
                     <span className="badge bg-success-subtle text-success">+20.0% avance</span>
                   </div>
 
                   <div className="p-3 rounded-3 border">
                     <div className="d-flex justify-content-between align-items-center mb-2">
-                      <span className="fw-bold small">Matemáticas · Operadores Básicos 1</span>
+                      <span className="fw-bold small">Matemáticas x Operadores Básicos 1</span>
                       <span className="badge badge-brand-soft">Nota 4.50</span>
                     </div>
                     <div className="vstack gap-2 small">
@@ -157,8 +157,8 @@ export default function LandingPage() {
                   </div>
 
                   <div className="d-flex justify-content-between align-items-center pt-1 small text-muted">
-                    <span><i className="bi bi-shield-check text-primary me-1"></i> Base 3FN de 11 tablas optimizadas</span>
-                    <span className="fw-semibold text-primary">1.995 preguntas ABCD</span>
+                    <span><i className="bi bi-shield-check text-primary me-1"></i> </span>
+                    <span className="fw-semibold text-primary">1.995 preguntas</span>
                   </div>
                 </div>
               </div>
@@ -228,7 +228,7 @@ export default function LandingPage() {
           <div className="d-flex align-items-center gap-3" style={{ maxWidth: 620 }}>
             <img src={logoIsotipoBlanco} alt="CEREBRUM" width="54" height="54" className="d-none d-sm-block" />
             <div>
-              <h3 className="fw-bold mb-1">Listo para Primaria (1°–5°), Secundaria (6°–9°) y Media (10°–11°)</h3>
+              <h3 className="fw-bold mb-1">Listo para Primaria (1° a 5°), Secundaria (6° a 9°) y Media (10° a 11°)</h3>
               <p className="banner-subtitle small mb-0">
                 Crea tu cuenta estudiantil para presentar tu diagnóstico o inicia sesión con tus credenciales institucionales.
               </p>
@@ -254,7 +254,7 @@ export default function LandingPage() {
             <span className="fw-semibold text-dark">CEREBRUM</span>
             <span>· Plataforma Escolar Completa (1° a 11°)</span>
           </div>
-          <span>Sin límites · Biblioteca · Evaluaciones ABCD (80%) · Perlas</span>
+          <span>Sin límites, Biblioteca, Evaluaciones, Perlas</span>
         </div>
       </footer>
     </div>
