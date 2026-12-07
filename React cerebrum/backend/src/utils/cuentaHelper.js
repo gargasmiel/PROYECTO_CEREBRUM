@@ -50,7 +50,7 @@ async function obtenerPerfilCompleto(identidad) {
             perlas_disponibles, racha_actual, ultima_actividad,
             avatar_equipado, marco_equipado, tema_perfil_equipado, insignia_equipada,
             cosmeticos_comprados_json, logros_json, historial_perlas_json,
-            debe_cambiar_contrasena
+            debe_cambiar_contrasena, token_version
      FROM usuario
      WHERE id_usuario = ? AND activo = 1 LIMIT 1`,
     [idUsuario]
@@ -76,6 +76,7 @@ async function obtenerPerfilCompleto(identidad) {
     telefono: u.telefono,
     especialidad: u.especialidad || null,
     debe_cambiar_contrasena: Number(u.debe_cambiar_contrasena) === 1,
+    token_version: Number(u.token_version) || 0,
   };
 
   if (u.rol === 'estudiante') {

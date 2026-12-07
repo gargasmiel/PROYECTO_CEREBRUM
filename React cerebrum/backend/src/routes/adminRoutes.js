@@ -13,8 +13,10 @@ router.get('/materias', ctrl.listarMaterias);
 router.post('/materias', ctrl.crearMateria);
 router.put('/materias/:id', ctrl.actualizarMateria);
 router.patch('/materias/:id/estado', ctrl.estadoMateria);
+router.delete('/materias/:id', ctrl.eliminarMateria);
 
 router.get('/usuarios', ctrl.listarUsuariosGlobal);
+router.put('/usuarios/:id', ctrl.actualizarUsuario);
 router.post('/usuarios', ctrl.crearUsuario);
 router.post('/profesores/:id/asignaciones', ctrl.asignarProfesorAdmin);
 router.delete('/profesores/:id/asignaciones', ctrl.quitarAsignacionProfesorAdmin);

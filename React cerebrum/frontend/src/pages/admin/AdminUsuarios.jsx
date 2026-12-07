@@ -8,6 +8,7 @@ import {
   quitarAsignacionAdmin,
   estadoCuentaGlobal,
   restablecerContrasenaAdmin,
+  actualizarUsuarioAdmin, // NUEVA (ver adminService.nuevas.js)
 } from '../../api/adminService';
 
 const FORM_INICIAL = {
@@ -25,9 +26,18 @@ const FORM_INICIAL = {
   id_curso: '5',
 };
 
+const uid = (x) => x.id_usuario ?? x.id;
+
 export default function AdminUsuarios() {
   const { usuario: yo } = useAuth();
   const [claveTemp, setClaveTemp] = useState(null);
+  const [resetObjetivo, setResetObjetivo] = useState(null);
+  const [resetModo, setResetModo] = useState('temporal');
+  const [resetClave, setResetClave] = useState('');
+  const [resetForzar, setResetForzar] = useState(true);
+  const [editando, setEditando] = useState(null);
+  const [fEdit, setFEdit] = useState({});
+  const [filtroRol, setFiltroRol] = useState('todos');
   const [tab, setTab] = useState('personal');
   const [busqueda, setBusqueda] = useState('');
   const [usuarios, setUsuarios] = useState([]);
@@ -141,27 +151,53 @@ export default function AdminUsuarios() {
   }
 
   async function toggleActivo(item) {
-    await estadoCuentaGlobal('usuario', item.id, { activo: item.activo ? 0 : 1 });
-    cargarTodo();
+    setMsg('');
+    setErr('');
+    try {
+      await estadoCuentaGlobal('usuario', item.id, { activo: item.activo ? 0 : 1 });
+      await cargarTodo();
+    } catch (ex) {
+      setErr(ex?.response?.data?.mensaje || 'No se pudo cambiar el estado de la cuenta.');
+    }
   }
 
-  async function restablecerClave(item) {
+  // Abre el panel de restablecimiento (reemplaza el window.confirm anterior)
+  function restablecerClave(item) {
     setMsg('');
     setErr('');
     setClaveTemp(null);
-    const ok = window.confirm(
-      `¿Restablecer la contraseña de ${item.primer_nombre} ${item.primer_apellido}?\n\n` +
-      'Se generará una clave temporal, se cerrarán sus sesiones abiertas y deberá cambiarla al ingresar.'
-    );
-    if (!ok) return;
+    setEditando(null);
+    setResetModo('temporal');
+    setResetClave('');
+    setResetForzar(true);
+    setResetObjetivo(item);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function confirmarReset() {
+    if (!resetObjetivo) return;
+    setMsg('');
+    setErr('');
+    const manual = resetModo === 'manual';
+    if (manual && resetClave.length < 6) {
+      setErr('La contraseña definida debe tener al menos 6 caracteres.');
+      return;
+    }
+    const item = resetObjetivo;
     try {
-      const r = await restablecerContrasenaAdmin(item.id_usuario);
+      const r = await restablecerContrasenaAdmin(
+        uid(item),
+        manual ? { contrasena: resetClave, forzar_cambio: resetForzar ? 1 : 0 } : undefined
+      );
       setClaveTemp({
-        correo: r.correo,
-        clave: r.contrasena_temporal,
+        correo: r.correo || item.correo,
+        clave: r.contrasena_temporal ?? (manual ? resetClave : ''),
         nombre: `${item.primer_nombre} ${item.primer_apellido}`,
+        forzar: !manual || resetForzar,
       });
       setMsg(r.mensaje);
+      setResetObjetivo(null);
+      setResetClave('');
       await cargarTodo();
     } catch (ex) {
       setErr(ex?.response?.data?.mensaje || 'No se pudo restablecer la contraseña.');
@@ -169,12 +205,56 @@ export default function AdminUsuarios() {
   }
 
   async function desbloquear(item) {
-    await estadoCuentaGlobal('usuario', item.id, { bloqueado: 0 });
-    cargarTodo();
+    setMsg('');
+    setErr('');
+    try {
+      await estadoCuentaGlobal('usuario', item.id, { bloqueado: 0 });
+      await cargarTodo();
+    } catch (ex) {
+      setErr(ex?.response?.data?.mensaje || 'No se pudo desbloquear la cuenta.');
+    }
+  }
+
+  function abrirEdicion(item, esEstudiante = false) {
+    setMsg('');
+    setErr('');
+    setResetObjetivo(null);
+    setEditando({ ...item, esEstudiante });
+    setFEdit({
+      primer_nombre: item.primer_nombre || '',
+      segundo_nombre: item.segundo_nombre || '',
+      primer_apellido: item.primer_apellido || '',
+      segundo_apellido: item.segundo_apellido || '',
+      tipo_documento: item.tipo_documento || (esEstudiante ? 'TI' : 'CC'),
+      numero_documento: item.numero_documento || '',
+      telefono: item.telefono || '',
+      correo: item.correo || '',
+      especialidad: item.especialidad || '',
+      id_curso: '',
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function guardarEdicion(e) {
+    e.preventDefault();
+    if (!editando) return;
+    setMsg('');
+    setErr('');
+    const payload = { ...fEdit };
+    if (!payload.id_curso || !editando.esEstudiante) delete payload.id_curso;
+    if (editando.esEstudiante || editando.rol !== 'profesor') delete payload.especialidad;
+    try {
+      const r = await actualizarUsuarioAdmin(uid(editando), payload);
+      setMsg(r.mensaje || 'Datos actualizados.');
+      setEditando(null);
+      await cargarTodo();
+    } catch (ex) {
+      setErr(ex?.response?.data?.mensaje || 'No se pudieron guardar los cambios.');
+    }
   }
 
   const q = busqueda.trim().toLowerCase();
-  const usuariosFiltrados = usuarios.filter((u) =>
+  const usuariosFiltrados = usuarios.filter((u) => (filtroRol === 'todos' || u.rol === filtroRol) &&
     `${u.primer_nombre} ${u.primer_apellido} ${u.correo} ${u.rol} ${u.especialidad || ''}`.toLowerCase().includes(q)
   );
   const estudiantesFiltrados = estudiantes.filter((e) =>
@@ -206,7 +286,7 @@ export default function AdminUsuarios() {
           <div className="fw-bold mb-1"><i className="bi bi-key-fill me-1"></i>Clave temporal para {claveTemp.nombre}</div>
           <div className="small mb-2">
             Usuario: <strong>{claveTemp.correo}</strong>. Esta clave se muestra una sola vez; entrégala por un canal seguro.
-            Al ingresar, el sistema le exigirá cambiarla.
+            {claveTemp.forzar ? 'Al ingresar, el sistema le exigirá cambiarla.' : 'No se le exigirá cambiarla al ingresar.'}
           </div>
           <div className="d-flex flex-wrap align-items-center gap-2">
             <code className="fs-5 px-3 py-1 bg-white border rounded user-select-all">{claveTemp.clave}</code>
@@ -234,6 +314,165 @@ export default function AdminUsuarios() {
         <div className="alert alert-danger py-2 mb-0 d-flex align-items-center gap-2">
           <i className="bi bi-exclamation-triangle-fill"></i>
           <span>{err}</span>
+        </div>
+      )}
+
+      {resetObjetivo && (
+        <div className="card stat-card p-4 border-warning">
+          <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <div>
+              <h5 className="fw-bold mb-1">
+                <i className="bi bi-key me-2"></i>
+                Restablecer contraseña de {resetObjetivo.primer_nombre} {resetObjetivo.primer_apellido}
+              </h5>
+              <small className="text-muted">
+                Las contraseñas actuales no se pueden consultar; solo se pueden reemplazar. Se cerrarán sus sesiones abiertas.
+              </small>
+            </div>
+            <button type="button" className="btn-close" onClick={() => setResetObjetivo(null)} />
+          </div>
+          <div className="vstack gap-2 mt-2">
+            <div className="form-check">
+              <input
+                className="form-check-input"
+                type="radio"
+                id="reset-temporal"
+                checked={resetModo === 'temporal'}
+                onChange={() => setResetModo('temporal')}
+              />
+              <label className="form-check-label" htmlFor="reset-temporal">
+                Generar una clave temporal automática (recomendado)
+              </label>
+            </div>
+            <div className="form-check">
+              <input
+                className="form-check-input"
+                type="radio"
+                id="reset-manual"
+                checked={resetModo === 'manual'}
+                onChange={() => setResetModo('manual')}
+              />
+              <label className="form-check-label" htmlFor="reset-manual">Definir yo la nueva contraseña</label>
+            </div>
+            {resetModo === 'manual' && (
+              <div className="d-flex flex-wrap align-items-center gap-3 ms-4">
+                <input
+                  type="text"
+                  className="form-control form-control-sm w-auto"
+                  placeholder="Mín. 6 caracteres"
+                  autoComplete="off"
+                  value={resetClave}
+                  onChange={(ev) => setResetClave(ev.target.value)}
+                />
+                <div className="form-check mb-0">
+                  <input
+                    className="form-check-input"
+                    type="checkbox"
+                    id="reset-forzar"
+                    checked={resetForzar}
+                    onChange={(ev) => setResetForzar(ev.target.checked)}
+                  />
+                  <label className="form-check-label small" htmlFor="reset-forzar">Exigir cambio al ingresar</label>
+                </div>
+              </div>
+            )}
+          </div>
+          <div className="d-flex gap-2 mt-3">
+            <button type="button" className="btn btn-warning btn-sm fw-semibold" onClick={confirmarReset}>
+              Restablecer contraseña
+            </button>
+            <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setResetObjetivo(null)}>
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {editando && (
+        <div className="card stat-card p-4 border-primary">
+          <div className="d-flex justify-content-between align-items-center mb-3">
+            <h5 className="fw-bold mb-0">
+              <i className="bi bi-pencil-square me-2"></i>
+              Editar datos de {editando.primer_nombre} {editando.primer_apellido}
+            </h5>
+            <button type="button" className="btn-close" onClick={() => setEditando(null)} />
+          </div>
+          <form onSubmit={guardarEdicion} className="row g-3">
+            {[
+              ['primer_nombre', 'Primer Nombre *', 'col-md-3', true, 'text'],
+              ['segundo_nombre', 'Segundo Nombre', 'col-md-3', false, 'text'],
+              ['primer_apellido', 'Primer Apellido *', 'col-md-3', true, 'text'],
+              ['segundo_apellido', 'Segundo Apellido', 'col-md-3', false, 'text'],
+            ].map(([campo, label, col, req, tipo]) => (
+              <div className={col} key={campo}>
+                <label className="form-label small fw-semibold">{label}</label>
+                <input
+                  type={tipo}
+                  className="form-control form-control-sm"
+                  value={fEdit[campo] ?? ''}
+                  required={req}
+                  onChange={(ev) => setFEdit({ ...fEdit, [campo]: ev.target.value })}
+                />
+              </div>
+            ))}
+            <div className="col-md-2">
+              <label className="form-label small fw-semibold">Tipo Doc.</label>
+              <select
+                className="form-select form-select-sm"
+                value={fEdit.tipo_documento}
+                onChange={(ev) => setFEdit({ ...fEdit, tipo_documento: ev.target.value })}
+              >
+                {['CC', 'CE', 'PAS', 'TI', 'RC'].map((t) => <option key={t} value={t}>{t}</option>)}
+              </select>
+            </div>
+            {[
+              ['numero_documento', 'Número Documento', 'col-md-3', false, 'text'],
+              ['telefono', 'Teléfono', 'col-md-3', false, 'text'],
+              ['correo', 'Correo *', 'col-md-4', true, 'email'],
+            ].map(([campo, label, col, req, tipo]) => (
+              <div className={col} key={campo}>
+                <label className="form-label small fw-semibold">{label}</label>
+                <input
+                  type={tipo}
+                  className="form-control form-control-sm"
+                  value={fEdit[campo] ?? ''}
+                  required={req}
+                  onChange={(ev) => setFEdit({ ...fEdit, [campo]: ev.target.value })}
+                />
+              </div>
+            ))}
+            {!editando.esEstudiante && editando.rol === 'profesor' && (
+              <div className="col-md-6">
+                <label className="form-label small fw-semibold">Especialidad Docente</label>
+                <input
+                  className="form-control form-control-sm"
+                  value={fEdit.especialidad ?? ''}
+                  onChange={(ev) => setFEdit({ ...fEdit, especialidad: ev.target.value })}
+                />
+              </div>
+            )}
+            {editando.esEstudiante && (
+              <div className="col-md-4">
+                <label className="form-label small fw-semibold">
+                  Cambiar de curso (actual: {editando.curso_actual || 'sin matrícula'})
+                </label>
+                <select
+                  className="form-select form-select-sm"
+                  value={fEdit.id_curso}
+                  onChange={(ev) => setFEdit({ ...fEdit, id_curso: ev.target.value })}
+                >
+                  <option value="">Mantener el curso actual</option>
+                  {cursos.map((c) => <option key={c.id_curso} value={c.id_curso}>{c.nombre}</option>)}
+                </select>
+              </div>
+            )}
+            <div className="col-12 d-flex justify-content-end gap-2">
+              <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setEditando(null)}>
+                Cancelar
+              </button>
+              <button type="submit" className="btn btn-primary btn-sm px-4 fw-semibold">Guardar cambios</button>
+            </div>
+          </form>
         </div>
       )}
 
@@ -313,7 +552,7 @@ export default function AdminUsuarios() {
           </div>
           <div className="col-md-2">
             <label className="form-label small fw-semibold">Contraseña *</label>
-            <input type="password" className="form-control form-control-sm" placeholder="Mín. 6 caracteres" value={form.contrasena} onChange={(e) => setForm({ ...form, contrasena: e.target.value })} required />
+            <input type="password" minLength={6} autoComplete="new-password" className="form-control form-control-sm" placeholder="Mín. 6 caracteres" value={form.contrasena} onChange={(e) => setForm({ ...form, contrasena: e.target.value })} required />
           </div>
 
           {form.rol === 'profesor' && (
@@ -393,6 +632,19 @@ export default function AdminUsuarios() {
             </button>
           </div>
 
+          <div className="d-flex flex-wrap gap-2">
+          {tab === 'personal' && (
+            <select
+              className="form-select form-select-sm w-auto"
+              value={filtroRol}
+              onChange={(e) => setFiltroRol(e.target.value)}
+            >
+              <option value="todos">Todos los roles</option>
+              <option value="profesor">Profesores</option>
+              <option value="academia">Academia</option>
+              <option value="admin">Admins</option>
+            </select>
+          )}
           <div className="input-group input-group-sm" style={{ maxWidth: 300 }}>
             <span className="input-group-text bg-light"><i className="bi bi-search"></i></span>
             <input
@@ -401,6 +653,7 @@ export default function AdminUsuarios() {
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
             />
+          </div>
           </div>
         </div>
 
@@ -423,7 +676,7 @@ export default function AdminUsuarios() {
                     id_materia: String(materias[0]?.id_materia || 4),
                   };
                   return (
-                    <tr key={u.id}>
+                    <tr key={uid(u)}>
                       <td>
                         <div className="fw-semibold">{u.primer_nombre} {u.segundo_nombre || ''} {u.primer_apellido}</div>
                         <div className="small text-muted">{u.correo}</div>
@@ -498,6 +751,9 @@ export default function AdminUsuarios() {
                           {u.bloqueado ? (
                             <button className="btn btn-outline-primary btn-sm" onClick={() => desbloquear(u)}>Desbloquear</button>
                           ) : null}
+                          <button className="btn btn-outline-primary btn-sm" title="Editar datos" onClick={() => abrirEdicion(u)}>
+                            <i className="bi bi-pencil"></i>
+                          </button>
                           {u.id_usuario !== yo?.id_usuario && (
                             <button className="btn btn-outline-warning btn-sm" title="Restablecer contraseña" onClick={() => restablecerClave(u)}>
                               <i className="bi bi-key"></i>
@@ -527,7 +783,7 @@ export default function AdminUsuarios() {
               </thead>
               <tbody>
                 {estudiantesFiltrados.map((e) => (
-                  <tr key={e.id}>
+                  <tr key={uid(e)}>
                     <td>
                       <div className="fw-semibold">{e.primer_nombre} {e.segundo_nombre || ''} {e.primer_apellido}</div>
                       <small className="text-muted">{e.correo}</small>
@@ -548,6 +804,9 @@ export default function AdminUsuarios() {
                         {e.activo ? 'Desactivar' : 'Activar'}
                       </button>
                       {e.bloqueado ? <button className="btn btn-outline-primary btn-sm" onClick={() => desbloquear(e)}>Desbloquear</button> : null}
+                      <button className="btn btn-outline-primary btn-sm" title="Editar datos" onClick={() => abrirEdicion(e, true)}>
+                        <i className="bi bi-pencil"></i>
+                      </button>
                       <button className="btn btn-outline-warning btn-sm" title="Restablecer contraseña" onClick={() => restablecerClave(e)}>
                         <i className="bi bi-key"></i>
                       </button>

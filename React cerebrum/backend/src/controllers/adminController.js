@@ -125,6 +125,19 @@ async function estadoMateria(req, res) {
   }
 }
 
+async function eliminarMateria(req, res) {
+  try {
+    const [r] = await pool.query('DELETE FROM materia WHERE id_materia = ?', [req.params.id]);
+    if (!r.affectedRows) return res.status(404).json({ mensaje: 'Materia no encontrada.' });
+    return res.json({ mensaje: 'Materia eliminada.' });
+  } catch (error) {
+    if (['ER_ROW_IS_REFERENCED_2', 'ER_ROW_IS_REFERENCED'].includes(error.code)) {
+      return res.status(409).json({ mensaje: 'La materia tiene contenido asociado. Puedes ocultarla en su lugar.' });
+    }
+    return res.status(500).json({ mensaje: 'Error al eliminar la materia.' });
+  }
+}
+
 // --- CONTROL GLOBAL DE CUENTAS (TABLA ÚNICA usuario + profesor_materia) ---
 async function listarUsuariosGlobal(req, res) {
   try {
@@ -294,6 +307,52 @@ async function crearUsuario(req, res) {
   }
 }
 
+async function actualizarUsuario(req, res) {
+  const conn = await pool.getConnection();
+  try {
+    const idUsuario = Number(req.params.id);
+    const body = req.body || {};
+    const [rows] = await conn.query('SELECT rol FROM usuario WHERE id_usuario = ? LIMIT 1', [idUsuario]);
+    if (!rows.length) return res.status(404).json({ mensaje: 'Usuario no encontrado.' });
+
+    await conn.beginTransaction();
+    await conn.query(
+      `UPDATE usuario SET
+         primer_nombre = ?, segundo_nombre = ?, primer_apellido = ?, segundo_apellido = ?,
+         tipo_documento = ?, numero_documento = ?, correo = ?, telefono = ?, especialidad = ?
+       WHERE id_usuario = ?`,
+      [
+        String(body.primer_nombre || '').trim(),
+        String(body.segundo_nombre || '').trim() || null,
+        String(body.primer_apellido || '').trim(),
+        String(body.segundo_apellido || '').trim() || null,
+        body.tipo_documento ? normalizarTipoDocumento(body.tipo_documento) : null,
+        String(body.numero_documento || '').trim() || null,
+        String(body.correo || '').trim().toLowerCase(),
+        String(body.telefono || '').trim() || null,
+        rows[0].rol === 'profesor' ? String(body.especialidad || 'General').trim() : null,
+        idUsuario,
+      ]
+    );
+
+    if (rows[0].rol === 'estudiante' && Number(body.id_curso) > 0) {
+      await conn.query(
+        "UPDATE matricula SET id_curso = ? WHERE id_estudiante = ? AND estado = 'activa' AND activo = 1",
+        [Number(body.id_curso), idUsuario]
+      );
+    }
+
+    await conn.commit();
+    return res.json({ mensaje: 'Datos de la cuenta actualizados.' });
+  } catch (error) {
+    await conn.rollback();
+    if (error.code === 'ER_DUP_ENTRY') return res.status(409).json({ mensaje: 'Correo o documento duplicado.' });
+    return res.status(500).json({ mensaje: 'Error al actualizar la cuenta.' });
+  } finally {
+    conn.release();
+  }
+}
+
 async function asignarProfesorAdmin(req, res) {
   try {
     const idProfesor = Number(req.params.id);
@@ -439,8 +498,10 @@ module.exports = {
   crearMateria,
   actualizarMateria,
   estadoMateria,
+  eliminarMateria,
   listarUsuariosGlobal,
   crearUsuario,
+  actualizarUsuario,
   asignarProfesorAdmin,
   quitarAsignacionProfesorAdmin,
   actualizarEstadoCuenta,

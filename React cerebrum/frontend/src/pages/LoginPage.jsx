@@ -5,7 +5,7 @@ import logoCompleto from '../assets/logo-completo.png';
 import logoIsotipoBlanco from '../assets/logo-isotipo-blanco.png';
 
 const DEMOS = [
-  { rol: 'Admin', correo: 'admin@cerebrum.edu.co', pass: 'Admin123*', icon: 'bi-shield-lock' },
+  { rol: 'Admin', correo: 'admin@cerebrum.com', pass: 'Admin123*', icon: 'bi-shield-lock' },
   { rol: 'Academia', correo: 'colegio@sanjose.edu.co', pass: 'Academia123*', icon: 'bi-building' },
   { rol: 'Profesor', correo: 'prof.matematicas@sanjose.edu.co', pass: 'Profesor123*', icon: 'bi-person-workspace' },
   { rol: 'Mateo (4° a 5°)', correo: 'mateo.silva@sanjose.edu.co', pass: 'Estudiante123*', icon: 'bi-mortarboard' },

@@ -4,7 +4,14 @@ import { getAdminDashboard } from '../../api/adminService';
 
 export default function AdminDashboard() {
   const [data, setData] = useState(null);
-  useEffect(() => { getAdminDashboard().then(setData).catch(() => {}); }, []);
+  const [cargando, setCargando] = useState(true);
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    getAdminDashboard()
+      .then(setData)
+      .catch(() => setErr('No se pudieron cargar las estadísticas del sistema.'))
+      .finally(() => setCargando(false));
+  }, []);
 
   const t = data?.totales || {};
 
@@ -27,6 +34,8 @@ export default function AdminDashboard() {
           </Link>
         </div>
       </div>
+
+      {err && <div className="alert alert-danger py-2 small mb-0">{err}</div>}
 
       <div className="row g-3">
         {[
@@ -71,6 +80,11 @@ export default function AdminDashboard() {
               </tr>
             </thead>
             <tbody>
+              {!cargando && (data?.cursos_resumen || []).length === 0 && (
+                <tr>
+                  <td colSpan="4" className="text-center text-muted py-4">No hay cursos con información todavía.</td>
+                </tr>
+              )}
               {(data?.cursos_resumen || []).map((c) => {
                 const prom = Number(c.promedio || 0);
                 const pct = Math.min(100, Math.round((prom / 5) * 100));

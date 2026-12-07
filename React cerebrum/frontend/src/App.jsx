@@ -13,12 +13,6 @@ const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const AdminMaterias = lazy(() => import('./pages/admin/AdminMaterias'));
 const AdminUsuarios = lazy(() => import('./pages/admin/AdminUsuarios'));
 
-const AcademiaDashboard = lazy(() => import('./pages/academia/AcademiaDashboard'));
-const AcademiaProfesores = lazy(() => import('./pages/academia/AcademiaProfesores'));
-const AcademiaEstudiantesMatriculas = lazy(() => import('./pages/academia/AcademiaEstudiantesMatriculas'));
-const AcademiaContenidos = lazy(() => import('./pages/academia/AcademiaContenidos'));
-const AcademiaReportes = lazy(() => import('./pages/academia/AcademiaReportes'));
-
 const ProfesorDashboard = lazy(() => import('./pages/profesor/ProfesorDashboard'));
 const ProfesorContenidos = lazy(() => import('./pages/profesor/ProfesorContenidos'));
 const ProfesorSeguimiento = lazy(() => import('./pages/profesor/ProfesorSeguimiento'));
@@ -61,13 +55,10 @@ export default function App() {
 
             <Route path="/admin" element={<ConLayout roles={['admin']}><AdminDashboard /></ConLayout>} />
             <Route path="/admin/materias" element={<ConLayout roles={['admin']}><AdminMaterias /></ConLayout>} />
+            <Route path="/admin/contenidos" element={<ConLayout roles={['admin']}><AdminMaterias /></ConLayout>} />
+            <Route path="/admin/reportes" element={<ConLayout roles={['admin']}><AdminDashboard /></ConLayout>} />
             <Route path="/admin/usuarios" element={<ConLayout roles={['admin']}><AdminUsuarios /></ConLayout>} />
-
-            <Route path="/academia" element={<ConLayout roles={['academia']}><AcademiaDashboard /></ConLayout>} />
-            <Route path="/academia/profesores" element={<ConLayout roles={['academia']}><AcademiaProfesores /></ConLayout>} />
-            <Route path="/academia/estudiantes" element={<ConLayout roles={['academia']}><AcademiaEstudiantesMatriculas /></ConLayout>} />
-            <Route path="/academia/contenidos" element={<ConLayout roles={['academia']}><AcademiaContenidos /></ConLayout>} />
-            <Route path="/academia/reportes" element={<ConLayout roles={['academia']}><AcademiaReportes /></ConLayout>} />
+            <Route path="/admin/estudiantes" element={<ConLayout roles={['admin']}><AdminUsuarios /></ConLayout>} />
 
             <Route path="/profesor" element={<ConLayout roles={['profesor']}><ProfesorDashboard /></ConLayout>} />
             <Route path="/profesor/contenidos" element={<ConLayout roles={['profesor']}><ProfesorContenidos /></ConLayout>} />

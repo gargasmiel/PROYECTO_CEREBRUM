@@ -20,7 +20,7 @@ function emitirToken(perfil) {
     tipoCuenta: 'usuario',
     rol: perfil.rol,
     correo: perfil.correo,
-    tv: Number(tokenVersion) || 0,
+    tv: Number(perfil.token_version) || 0,
   };
   return jwt.sign(payload, process.env.JWT_SECRET || JWT_FALLBACK, {
     expiresIn: process.env.JWT_EXPIRES_IN || '8h',
