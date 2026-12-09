@@ -40,13 +40,11 @@ export default function AdminDashboard() {
       <div className="row g-3">
         {[
           ['Profesores', t.total_profesores ?? 0, 'bi-person-workspace'],
-          ['Estudiantes', t.total_estudiantes ?? 0, 'bi-mortarboard'],
-          ['Matrículas Activas', t.matriculas_activas ?? 0, 'bi-card-checklist'],
           ['Coordinadores', t.total_coordinadores ?? 0, 'bi-building-gear'],
           ['Materias / Subtemas', `${t.total_materias ?? 0} / ${t.total_subtemas ?? 0}`, 'bi-book-half'],
           ['Promedio Global', Number(t.promedio_global || 0).toFixed(2), 'bi-award'],
         ].map(([label, val, icon]) => (
-          <div className="col-sm-6 col-lg-4 col-xl-2" key={label}>
+          <div className="col-sm-6 col-lg-4 col-xl-3" key={label}>
             <div className="kpi-card h-100">
               <div className="d-flex justify-content-between align-items-start gap-2">
                 <div>

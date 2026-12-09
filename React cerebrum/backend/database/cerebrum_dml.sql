@@ -1,5 +1,5 @@
 -- ============================================================================
--- CEREBRUM v4.2 — Sentencias DML (INSERT / SELECT / JOIN / subconsultas /
+-- CEREBRUM — Sentencias DML (INSERT / SELECT / JOIN / subconsultas /
 --                 UPDATE / DELETE / transacciones) + evidencias de seguridad
 --
 -- Ajustado al esquema REAL del backend: backend/database/Cerebrum.sql
