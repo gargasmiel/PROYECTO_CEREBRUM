@@ -12,6 +12,8 @@ const PerfilPage = lazy(() => import('./pages/PerfilPage'));
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const AdminMaterias = lazy(() => import('./pages/admin/AdminMaterias'));
 const AdminUsuarios = lazy(() => import('./pages/admin/AdminUsuarios'));
+const AdminEstudiantes = lazy(() => import('./pages/admin/AdminEstudiantes'));
+const AdminCursos = lazy(() => import('./pages/admin/AdminCursos'));
 
 const ProfesorDashboard = lazy(() => import('./pages/profesor/ProfesorDashboard'));
 const ProfesorContenidos = lazy(() => import('./pages/profesor/ProfesorContenidos'));
@@ -58,7 +60,8 @@ export default function App() {
             <Route path="/admin/contenidos" element={<ConLayout roles={['admin']}><AdminMaterias /></ConLayout>} />
             <Route path="/admin/reportes" element={<ConLayout roles={['admin']}><AdminDashboard /></ConLayout>} />
             <Route path="/admin/usuarios" element={<ConLayout roles={['admin']}><AdminUsuarios /></ConLayout>} />
-            <Route path="/admin/estudiantes" element={<ConLayout roles={['admin']}><AdminUsuarios /></ConLayout>} />
+            <Route path="/admin/estudiantes" element={<ConLayout roles={['admin']}><AdminEstudiantes /></ConLayout>} />
+            <Route path="/admin/cursos" element={<ConLayout roles={['admin']}><AdminCursos /></ConLayout>} />
 
             <Route path="/profesor" element={<ConLayout roles={['profesor']}><ProfesorDashboard /></ConLayout>} />
             <Route path="/profesor/contenidos" element={<ConLayout roles={['profesor']}><ProfesorContenidos /></ConLayout>} />
