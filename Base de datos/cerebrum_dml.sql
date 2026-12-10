@@ -1,30 +1,22 @@
--- ============================================================================
--- CEREBRUM v4.2 — Sentencias DML (INSERT / SELECT / JOIN / subconsultas /
+
+-- CEREBRUM — Sentencias DML (INSERT / SELECT / JOIN / subconsultas /
 --                 UPDATE / DELETE / transacciones) + evidencias de seguridad
 --
--- Ajustado al esquema REAL del backend: backend/database/Cerebrum.sql
--- Tablas (12): usuario, curso, materia, profesor_materia, matricula, tema,
---              subtema, biblioteca, pregunta, progreso_tema, evaluacion,
---              auditoria_admin.
---
+
 -- ORDEN DE EJECUCION
 --   1) backend/database/Cerebrum.sql        (esquema)
 --   2) ceredt_migrado.sql                   (usuarios, cursos, materias, temas...)
 --   3) cerebrum_ddl_ajustado.sql            (UNIQUE / CHECK / indices extra)
---   4) este archivo
---
--- La PARTE 1 inserta los datos de prueba que faltan tras la migracion
--- (progreso, evaluaciones, preguntas de diagnostico, auditoria). Se ejecuta UNA
--- vez. Las PARTES 2-5 son de solo lectura, o usan ROLLBACK, y se pueden repetir.
--- Compatible con MySQL 8.x y MariaDB 10.11+.
+--   4) este archivo--
 -- ============================================================================
 USE `cerebrum`;
 SET NAMES utf8mb4;
 
--- ============================================================================
+-- 
 -- PARTE 1. INSERT — datos de prueba complementarios
--- ============================================================================
-START TRANSACTION;
+
+PARTE 1. INSERT — datos de prueba complementarios
+-- 
 
 -- 1.1 Preguntas de diagnostico del curso 6 (el backend pide 15: uso='diagnostico')
 --     Materias: 1 Matematicas (4), 2 Sociales (4), 3 Biologia (4), 4 Lectura (3)
@@ -142,9 +134,9 @@ VALUES
 
 COMMIT;
 
--- ============================================================================
+--
 -- PARTE 2. SELECT con JOIN (INNER, LEFT, multiples tablas, agregaciones)
--- ============================================================================
+-
 
 -- 2.1 Usuarios activos ordenados por rol
 SELECT id_usuario,
@@ -289,9 +281,9 @@ INNER JOIN `materia` mat ON mat.id_materia = jt.id_materia
 WHERE m.notas_materias_json IS NOT NULL
 ORDER BY m.id_matricula, mat.id_materia;
 
--- ============================================================================
+-- 
 -- PARTE 3. SUBCONSULTAS
--- ============================================================================
+
 
 -- 3.1 Escalares en el SELECT: temas activos, recursos y preguntas por materia
 SELECT m.id_materia, m.nombre AS materia,
@@ -369,18 +361,32 @@ WHERE u.rol = 'estudiante' AND u.activo = 1
   AND u.perlas_disponibles > (SELECT AVG(perlas_disponibles) FROM `usuario` WHERE rol = 'estudiante' AND activo = 1)
 ORDER BY u.perlas_disponibles DESC;
 
--- ============================================================================
+-
 -- PARTE 4. UPDATE / DELETE y TRANSACCIONES (todo con ROLLBACK: no altera datos)
--- ============================================================================
+--   4A. UPDATE  (4.1 a 4.10)  -> 15 sentencias UPDATE (incluye 2 en 4.8 y 2 en 4.11)
+--   4B. DELETE  (4.11 a 4.18) -> 11 sentencias DELETE (simple, con ORDER BY/LIMIT,
+--                                con JOIN, con subconsulta IN / NOT EXISTS)
+-- Cada bloque muestra el estado ANTES y DESPUES y termina en ROLLBACK.
+
+
+-- MySQL Workbench activa el "safe update mode" (error 1175 si el WHERE no usa clave).
+-- Se desactiva solo para esta parte y se restaura al final.
+SET @safe_updates_previo = @@SQL_SAFE_UPDATES;
+SET SQL_SAFE_UPDATES = 0;
+
+
+-- 4A. UPDATE
 
 -- 4.1 Otorgar perlas + registrar en el historial JSON (como otorgarPerlas() del backend)
+--     OJO: MySQL evalua el SET de izquierda a derecha. Por eso el historial se asigna
+--     ANTES de sumar las perlas: asi 'saldo' = saldo anterior + 10 (el saldo nuevo real).
 START TRANSACTION;
 UPDATE `usuario`
-SET perlas_disponibles = perlas_disponibles + 10,
-    historial_perlas_json = JSON_ARRAY_INSERT(
+SET historial_perlas_json = JSON_ARRAY_INSERT(
       COALESCE(historial_perlas_json, '[]'), '$[0]',
       JSON_OBJECT('tipo', 'subtema_aprobado', 'cantidad', 10,
-                  'saldo', perlas_disponibles + 10, 'fecha', CURDATE()))
+                  'saldo', perlas_disponibles + 10, 'fecha', CURDATE())),
+    perlas_disponibles = perlas_disponibles + 10
 WHERE id_usuario = 1 AND rol = 'estudiante';
 
 SELECT id_usuario, perlas_disponibles AS saldo_simulado, historial_perlas_json
@@ -389,12 +395,14 @@ ROLLBACK;
 
 SELECT id_usuario, perlas_disponibles AS saldo_real_tras_rollback FROM `usuario` WHERE id_usuario = 1;
 
--- 4.2 UPDATE multitabla: recalcular nota_curso con el promedio de nota_tema (progreso_tema)
+-- 4.2 UPDATE multitabla (tabla derivada): nota_curso = promedio de nota_tema.
+--     Solo cuenta temas ya evaluados (nota_tema > 0) para no castigar temas sin presentar.
 START TRANSACTION;
 UPDATE `matricula` m
 INNER JOIN (
   SELECT id_matricula, ROUND(AVG(nota_tema), 2) AS promedio
   FROM `progreso_tema`
+  WHERE nota_tema > 0
   GROUP BY id_matricula
 ) x ON x.id_matricula = m.id_matricula
 SET m.nota_curso = x.promedio
@@ -403,7 +411,119 @@ WHERE m.activo = 1;
 SELECT id_matricula, nota_curso AS nota_recalculada FROM `matricula` WHERE id_matricula IN (1, 2, 3);
 ROLLBACK;
 
--- 4.3 Ciclo INSERT -> UPDATE -> baja logica -> DELETE de una pregunta
+-- 4.3 UPDATE con CASE: recompensa de la evaluacion final segun la posicion del tema
+START TRANSACTION;
+UPDATE `tema`
+SET perlas_evaluacion = CASE
+      WHEN orden <= 2 THEN 25
+      WHEN orden <= 5 THEN 30
+      ELSE 40
+    END
+WHERE id_curso = 6 AND activo = 1;
+
+SELECT id_tema, orden, nombre_tema, perlas_evaluacion
+FROM `tema` WHERE id_curso = 6 AND id_materia = 1 ORDER BY orden;
+ROLLBACK;
+
+-- 4.4 UPDATE con subconsulta correlacionada: nota_curso = promedio real de las evaluaciones
+START TRANSACTION;
+UPDATE `matricula` m
+SET m.nota_curso = (
+      SELECT ROUND(AVG(e.nota), 2)
+      FROM `evaluacion` e
+      WHERE e.id_matricula = m.id_matricula)
+WHERE EXISTS (SELECT 1 FROM `evaluacion` e2 WHERE e2.id_matricula = m.id_matricula);
+
+SELECT id_matricula, nota_curso AS promedio_evaluaciones
+FROM `matricula` WHERE id_matricula IN (1, 2, 3) ORDER BY id_matricula;
+ROLLBACK;
+
+-- 4.5 UPDATE masivo con condicion: promover matriculas con nota_curso >= 4.00
+START TRANSACTION;
+SELECT estado, COUNT(*) AS matriculas FROM `matricula` GROUP BY estado;
+
+UPDATE `matricula`
+SET estado = 'promovida'
+WHERE estado = 'activa' AND activo = 1 AND anio_lectivo = 2026 AND nota_curso >= 4.00;
+
+SELECT estado, COUNT(*) AS matriculas_despues FROM `matricula` GROUP BY estado;
+ROLLBACK;
+
+-- 4.6 UPDATE de racha diaria: suma 1 a quien aun no registra actividad hoy
+START TRANSACTION;
+UPDATE `usuario`
+SET racha_actual = racha_actual + 1,
+    ultima_actividad = CURDATE()
+WHERE rol = 'estudiante' AND activo = 1
+  AND (ultima_actividad IS NULL OR ultima_actividad < CURDATE());
+
+SELECT id_usuario, racha_actual, ultima_actividad FROM `usuario` WHERE id_usuario IN (1, 2, 3);
+ROLLBACK;
+
+-- 4.7 Reseteo administrativo de clave: UPDATE + INSERT de auditoria en una transaccion.
+--     (el backend ademas guarda un hash bcrypt temporal en contrasena_hash)
+--     token_version + 1 invalida de inmediato todos los JWT abiertos de esa cuenta.
+START TRANSACTION;
+UPDATE `usuario`
+SET debe_cambiar_contrasena = 1,
+    token_version = token_version + 1,
+    intentos_fallidos = 0,
+    bloqueado = 0
+WHERE id_usuario = 4 AND rol = 'estudiante';
+
+INSERT INTO `auditoria_admin` (`id_admin`, `accion`, `id_objetivo`, `detalle`, `ip`)
+VALUES (27, 'reset_contrasena', 4, 'Reseteo simulado de estudiante4@cerebrum.com', '127.0.0.1');
+
+SELECT id_usuario, debe_cambiar_contrasena, token_version, intentos_fallidos, bloqueado
+FROM `usuario` WHERE id_usuario = 4;
+ROLLBACK;
+
+-- 4.8 Control de acceso: bloqueo masivo por intentos fallidos y reactivacion de una cuenta
+START TRANSACTION;
+UPDATE `usuario`
+SET bloqueado = 1
+WHERE intentos_fallidos >= 1 AND bloqueado = 0 AND activo = 1;
+
+UPDATE `usuario`
+SET activo = 1, bloqueado = 0, intentos_fallidos = 0, token_version = token_version + 1
+WHERE id_usuario = 9;
+
+SELECT id_usuario, correo, intentos_fallidos, bloqueado, activo
+FROM `usuario` WHERE intentos_fallidos > 0 OR id_usuario = 9 ORDER BY id_usuario;
+ROLLBACK;
+
+-- 4.9 UPDATE sobre JSON: agregar un logro sin duplicarlo (JSON_ARRAY_APPEND + JSON_SEARCH)
+START TRANSACTION;
+UPDATE `usuario`
+SET logros_json = JSON_ARRAY_APPEND(COALESCE(logros_json, '[]'), '$', 'primer_subtema')
+WHERE id_usuario IN (1, 2, 3)
+  AND JSON_SEARCH(COALESCE(logros_json, '[]'), 'one', 'primer_subtema') IS NULL;
+
+SELECT id_usuario, logros_json, JSON_LENGTH(logros_json) AS total_logros
+FROM `usuario` WHERE id_usuario IN (1, 2, 3);
+ROLLBACK;
+
+-- 4.10 Reinicio de la evaluacion final por el profesor: UPDATE de progreso + DELETE del intento
+START TRANSACTION;
+UPDATE `progreso_tema`
+SET evaluacion_aprobada = 0, num_intentos_eval = 0,
+    nota_evaluacion = 0.00, nota_tema = 0.00, perlas_tema_otorgadas = 0
+WHERE id_matricula = 3 AND id_tema = 1;
+
+DELETE FROM `evaluacion`
+WHERE id_matricula = 3 AND id_tema = 1 AND tipo = 'evaluacion_tema';
+
+SELECT pt.id_matricula, pt.id_tema, pt.num_intentos_eval, pt.nota_evaluacion,
+       (SELECT COUNT(*) FROM `evaluacion` e
+         WHERE e.id_matricula = pt.id_matricula AND e.id_tema = pt.id_tema
+           AND e.tipo = 'evaluacion_tema') AS intentos_registrados
+FROM `progreso_tema` pt WHERE pt.id_matricula = 3 AND pt.id_tema = 1;
+ROLLBACK;
+
+
+-- 4B. INSERT / DELETE
+
+-- 4.11 Ciclo INSERT -> UPDATE -> baja logica -> DELETE de una pregunta
 START TRANSACTION;
 INSERT INTO `pregunta`
  (`id_curso`,`id_materia`,`id_tema`,`id_subtema`,`uso`,`bloque_pool`,`enunciado`,
@@ -420,13 +540,105 @@ DELETE FROM `pregunta` WHERE id_pregunta = @id_nueva AND activo = 0;           -
 SELECT COUNT(*) AS filas_restantes FROM `pregunta` WHERE id_pregunta = @id_nueva;
 ROLLBACK;
 
--- 4.4 Integridad referencial: las FK usan ON DELETE RESTRICT.
---     Descomentar para comprobar que NO se puede borrar una materia con temas:
+-- 4.12 DELETE con condicion: depurar intentos con menos del 60 % de aciertos
+START TRANSACTION;
+SELECT COUNT(*) AS intentos_bajos_antes FROM `evaluacion` WHERE aprobado = 0 AND porcentaje < 60;
+DELETE FROM `evaluacion` WHERE aprobado = 0 AND porcentaje < 60;
+SELECT COUNT(*) AS intentos_bajos_despues FROM `evaluacion` WHERE aprobado = 0 AND porcentaje < 60;
+ROLLBACK;
+
+-- 4.13 DELETE con ORDER BY ... LIMIT: eliminar solo el ultimo intento de una matricula
+START TRANSACTION;
+SELECT id_evaluacion, tipo, num_intento, fecha_realizacion
+FROM `evaluacion` WHERE id_matricula = 3 ORDER BY fecha_realizacion;
+
+DELETE FROM `evaluacion`
+WHERE id_matricula = 3
+ORDER BY fecha_realizacion DESC
+LIMIT 1;
+
+SELECT id_evaluacion, tipo, num_intento, fecha_realizacion
+FROM `evaluacion` WHERE id_matricula = 3 ORDER BY fecha_realizacion;
+ROLLBACK;
+
+-- 4.14 Retiro de una matricula: UPDATE de estado + DELETE multitabla con JOIN
+START TRANSACTION;
+UPDATE `matricula` SET estado = 'retirada' WHERE id_matricula = 9;
+
+SELECT COUNT(*) AS progresos_antes FROM `progreso_tema` WHERE id_matricula = 9;
+
+DELETE pt
+FROM `progreso_tema` pt
+INNER JOIN `matricula` m ON m.id_matricula = pt.id_matricula
+WHERE m.estado = 'retirada';
+
+SELECT COUNT(*) AS progresos_despues FROM `progreso_tema` WHERE id_matricula = 9;
+ROLLBACK;
+
+-- 4.15 Baja fisica completa de una matricula: respeta el orden de las FK (ON DELETE RESTRICT)
+--      hijos primero (evaluacion, progreso_tema) y al final matricula.
+START TRANSACTION;
+SELECT (SELECT COUNT(*) FROM `evaluacion`    WHERE id_matricula = 10) AS evaluaciones,
+       (SELECT COUNT(*) FROM `progreso_tema` WHERE id_matricula = 10) AS progresos,
+       (SELECT COUNT(*) FROM `matricula`     WHERE id_matricula = 10) AS matriculas;
+
+DELETE FROM `evaluacion`    WHERE id_matricula = 10;
+DELETE FROM `progreso_tema` WHERE id_matricula = 10;
+DELETE FROM `matricula`     WHERE id_matricula = 10;
+
+SELECT (SELECT COUNT(*) FROM `evaluacion`    WHERE id_matricula = 10) AS evaluaciones,
+       (SELECT COUNT(*) FROM `progreso_tema` WHERE id_matricula = 10) AS progresos,
+       (SELECT COUNT(*) FROM `matricula`     WHERE id_matricula = 10) AS matriculas;
+ROLLBACK;
+
+-- 4.16 UPDATE con JOIN (baja logica de los recursos de una materia) + DELETE de los inactivos
+START TRANSACTION;
+SELECT COUNT(*) AS recursos_activos_antes FROM `biblioteca` WHERE activo = 1;
+
+UPDATE `biblioteca` b
+INNER JOIN `tema` t ON t.id_tema = b.id_tema
+SET b.activo = 0
+WHERE t.id_materia = 4;
+
+DELETE FROM `biblioteca` WHERE activo = 0;
+
+SELECT COUNT(*) AS recursos_despues FROM `biblioteca`;
+ROLLBACK;
+
+-- 4.17 DELETE con NOT EXISTS: borrar un tema solo si no tiene subtemas ni recursos
+START TRANSACTION;
+INSERT INTO `tema` (`id_curso`,`id_materia`,`nombre_tema`,`descripcion`,`orden`,`creado_por`)
+VALUES (6, 1, 'Tema temporal', 'Tema de prueba para el DELETE', 99, 20);
+SET @id_tema_tmp = LAST_INSERT_ID();
+
+DELETE t
+FROM `tema` t
+WHERE t.id_tema = @id_tema_tmp
+  AND NOT EXISTS (SELECT 1 FROM `subtema`    s WHERE s.id_tema = t.id_tema)
+  AND NOT EXISTS (SELECT 1 FROM `biblioteca` b WHERE b.id_tema = t.id_tema);
+
+SELECT COUNT(*) AS tema_temporal_restante FROM `tema` WHERE id_tema = @id_tema_tmp;
+ROLLBACK;
+
+-- 4.18 DELETE con NOT EXISTS: limpiar estudiantes que nunca fueron matriculados
+START TRANSACTION;
+SELECT COUNT(*) AS estudiantes_antes FROM `usuario` WHERE rol = 'estudiante';
+
+DELETE u
+FROM `usuario` u
+WHERE u.rol = 'estudiante'
+  AND NOT EXISTS (SELECT 1 FROM `matricula` m WHERE m.id_estudiante = u.id_usuario);
+
+SELECT COUNT(*) AS estudiantes_despues FROM `usuario` WHERE rol = 'estudiante';
+ROLLBACK;
+
+-- 4.19 Integridad referencial: las FK usan ON DELETE RESTRICT.
+--      Descomentar para comprobar que NO se puede borrar una materia con temas:
 -- DELETE FROM `materia` WHERE id_materia = 1;   -- ERROR 1451: foreign key constraint fails
 
--- ============================================================================
--- PARTE 5. SEGURIDAD DE DATOS (evidencia del criterio 2)
--- ============================================================================
+SET SQL_SAFE_UPDATES = @safe_updates_previo;
+
+-- PARTE 5. SEGURIDAD DE DATOS 
 
 -- 5.1 Ninguna contrasena esta en texto plano: todas son bcrypt de 60 caracteres
 SELECT COUNT(*) AS total_usuarios,
@@ -483,10 +695,3 @@ SELECT id_usuario, primer_nombre, primer_apellido, correo, rol, perlas_disponibl
 FROM `usuario`;
 
 SELECT * FROM `v_usuario_publico` WHERE rol = 'profesor';
-
--- 5.9 Minimo privilegio: el backend hoy se conecta como root sin clave (.env.example).
---     Crear una cuenta propia de la aplicacion (cambiar la clave antes de ejecutar):
--- CREATE USER IF NOT EXISTS 'cerebrum_app'@'localhost' IDENTIFIED BY 'CAMBIAR_ESTA_CLAVE';
--- GRANT SELECT, INSERT, UPDATE, DELETE ON `cerebrum`.* TO 'cerebrum_app'@'localhost';
--- FLUSH PRIVILEGES;
--- Luego en backend/.env:  DB_USER=cerebrum_app   DB_PASSWORD=CAMBIAR_ESTA_CLAVE

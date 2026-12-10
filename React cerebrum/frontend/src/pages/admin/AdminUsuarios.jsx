@@ -38,7 +38,6 @@ export default function AdminUsuarios() {
   const [editando, setEditando] = useState(null);
   const [fEdit, setFEdit] = useState({});
   const [filtroRol, setFiltroRol] = useState('todos');
-  const [tab, setTab] = useState('personal');
   const [busqueda, setBusqueda] = useState('');
   const [usuarios, setUsuarios] = useState([]);
   const [estudiantes, setEstudiantes] = useState([]);
@@ -254,13 +253,10 @@ export default function AdminUsuarios() {
   }
 
   const q = busqueda.trim().toLowerCase();
-  const usuariosFiltrados = usuarios.filter((u) => (filtroRol === 'todos' || u.rol === filtroRol) &&
-    `${u.primer_nombre} ${u.primer_apellido} ${u.correo} ${u.rol} ${u.especialidad || ''}`.toLowerCase().includes(q)
+  const cuentas = [...usuarios, ...estudiantes];
+  const usuariosFiltrados = cuentas.filter((u) => (filtroRol === 'todos' || u.rol === filtroRol) &&
+    `${u.primer_nombre} ${u.primer_apellido} ${u.correo} ${u.rol} ${u.especialidad || ''} ${u.curso_actual || ''}`.toLowerCase().includes(q)
   );
-  const estudiantesFiltrados = estudiantes.filter((e) =>
-    `${e.primer_nombre} ${e.primer_apellido} ${e.correo} ${e.numero_documento || ''} ${e.curso_actual || ''}`.toLowerCase().includes(q)
-  );
-
   return (
     <div className="vstack gap-4">
       <div className="page-header d-flex flex-wrap justify-content-between align-items-center gap-3">
@@ -268,15 +264,12 @@ export default function AdminUsuarios() {
           <div className="section-eyebrow">Administración · Cuentas</div>
           <h3 className="fw-bold mb-1">Profesores y Gestión Global de Cuentas</h3>
           <p className="mb-0 text-muted small">
-            Registra profesores con sus datos completos y asignaciones por materia/curso, personal administrativo y supervisa estudiantes.
+            Registra profesores con sus datos completos y asignaciones por materia/curso, además de gestionar el personal administrativo.
           </p>
         </div>
         <div className="d-flex gap-2">
           <span className="badge badge-brand-soft px-3 py-2 rounded-pill">
             <i className="bi bi-person-workspace me-1"></i> {usuarios.filter((u) => u.rol === 'profesor').length} Profesores
-          </span>
-          <span className="badge badge-neutral px-3 py-2 rounded-pill">
-            <i className="bi bi-mortarboard me-1"></i> {estudiantes.length} Estudiantes
           </span>
         </div>
       </div>
@@ -480,9 +473,9 @@ export default function AdminUsuarios() {
       <div className="card stat-card p-4">
         <div className="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
           <div>
-            <h5 className="fw-bold mb-0">Registrar Cuenta Institucional o Docente</h5>
+            <h5 className="fw-bold mb-0">Registrar Cuenta</h5>
             <small className="text-muted">
-              Los estudiantes se registran públicamente en <code>/registro</code>; los profesores, coordinadores y admins se habilitan aquí.
+              Registra profesores, estudiantes y personal administrativo. Los estudiantes también pueden registrarse en <code>/registro</code>.
             </small>
           </div>
           <div className="btn-group btn-group-sm" role="group">
@@ -616,24 +609,12 @@ export default function AdminUsuarios() {
       <div className="card stat-card p-4">
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
           <div className="nav nav-pills gap-2">
-            <button
-              type="button"
-              className={`nav-link btn-sm ${tab === 'personal' ? 'active' : ''}`}
-              onClick={() => setTab('personal')}
-            >
-              <i className="bi bi-person-badge me-1"></i> Profesores y Personal ({usuarios.length})
-            </button>
-            <button
-              type="button"
-              className={`nav-link btn-sm ${tab === 'estudiantes' ? 'active' : ''}`}
-              onClick={() => setTab('estudiantes')}
-            >
-              <i className="bi bi-mortarboard me-1"></i> Estudiantes ({estudiantes.length})
-            </button>
+            <span className="nav-link btn-sm active">
+              <i className="bi bi-person-badge me-1"></i> Profesores y Cuentas ({cuentas.length})
+            </span>
           </div>
 
           <div className="d-flex flex-wrap gap-2">
-          {tab === 'personal' && (
             <select
               className="form-select form-select-sm w-auto"
               value={filtroRol}
@@ -643,8 +624,8 @@ export default function AdminUsuarios() {
               <option value="profesor">Profesores</option>
               <option value="academia">Academia</option>
               <option value="admin">Admins</option>
+              <option value="estudiante">Estudiantes</option>
             </select>
-          )}
           <div className="input-group input-group-sm" style={{ maxWidth: 300 }}>
             <span className="input-group-text bg-light"><i className="bi bi-search"></i></span>
             <input
@@ -657,14 +638,13 @@ export default function AdminUsuarios() {
           </div>
         </div>
 
-        {tab === 'personal' ? (
           <div className="table-responsive">
             <table className="table table-modern align-middle mb-0">
               <thead>
                 <tr>
                   <th>Usuario / Documento</th>
                   <th>Rol y Especialidad</th>
-                  <th>Materias y Cursos Asignados (profesor_materia)</th>
+                  <th>Asignaciones / Matrícula</th>
                   <th>Estado</th>
                   <th>Acciones</th>
                 </tr>
@@ -733,6 +713,14 @@ export default function AdminUsuarios() {
                               </button>
                             </div>
                           </div>
+                        ) : u.rol === 'estudiante' ? (
+                          <div className="vstack align-items-start gap-1">
+                            <span className="badge badge-brand-soft">{u.curso_actual || 'Sin matrícula'}</span>
+                            <span className="small text-muted">
+                              Diagnóstico: {u.diagnostico_puntaje == null ? 'Pendiente' : `${u.diagnostico_puntaje}%`}
+                            </span>
+                            <span className="small text-muted">Perlas: {u.perlas_disponibles ?? 0}</span>
+                          </div>
                         ) : (
                           <span className="small text-muted">Gestión institucional</span>
                         )}
@@ -751,7 +739,7 @@ export default function AdminUsuarios() {
                           {u.bloqueado ? (
                             <button className="btn btn-outline-primary btn-sm" onClick={() => desbloquear(u)}>Desbloquear</button>
                           ) : null}
-                          <button className="btn btn-outline-primary btn-sm" title="Editar datos" onClick={() => abrirEdicion(u)}>
+                          <button className="btn btn-outline-primary btn-sm" title="Editar datos" onClick={() => abrirEdicion(u, u.rol === 'estudiante')}>
                             <i className="bi bi-pencil"></i>
                           </button>
                           {u.id_usuario !== yo?.id_usuario && (
@@ -767,56 +755,6 @@ export default function AdminUsuarios() {
               </tbody>
             </table>
           </div>
-        ) : (
-          <div className="table-responsive">
-            <table className="table table-modern align-middle mb-0">
-              <thead>
-                <tr>
-                  <th>Estudiante</th>
-                  <th>Documento</th>
-                  <th>Curso Activo</th>
-                  <th>Diagnóstico</th>
-                  <th>Perlas</th>
-                  <th>Estado</th>
-                  <th>Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {estudiantesFiltrados.map((e) => (
-                  <tr key={uid(e)}>
-                    <td>
-                      <div className="fw-semibold">{e.primer_nombre} {e.segundo_nombre || ''} {e.primer_apellido}</div>
-                      <small className="text-muted">{e.correo}</small>
-                    </td>
-                    <td className="small">{e.tipo_documento || 'TI'} {e.numero_documento || '—'}</td>
-                    <td><span className="badge badge-brand-soft">{e.curso_actual || 'Sin matrícula'}</span></td>
-                    <td>
-                      {e.diagnostico_puntaje !== null && e.diagnostico_puntaje !== undefined ? (
-                        <span className="badge bg-success-subtle text-success">{e.diagnostico_puntaje}%</span>
-                      ) : (
-                        <span className="badge bg-warning-subtle text-warning-emphasis">Pendiente</span>
-                      )}
-                    </td>
-                    <td><span className="badge badge-brand-soft"><i className="bi bi-gem me-1"></i>{e.perlas_disponibles}</span></td>
-                    <td><span className={`badge ${e.activo ? 'bg-success' : 'bg-secondary'}`}>{e.activo ? 'Activo' : 'Inactivo'}</span></td>
-                    <td className="d-flex gap-1">
-                      <button className="btn btn-outline-secondary btn-sm" onClick={() => toggleActivo(e)}>
-                        {e.activo ? 'Desactivar' : 'Activar'}
-                      </button>
-                      {e.bloqueado ? <button className="btn btn-outline-primary btn-sm" onClick={() => desbloquear(e)}>Desbloquear</button> : null}
-                      <button className="btn btn-outline-primary btn-sm" title="Editar datos" onClick={() => abrirEdicion(e, true)}>
-                        <i className="bi bi-pencil"></i>
-                      </button>
-                      <button className="btn btn-outline-warning btn-sm" title="Restablecer contraseña" onClick={() => restablecerClave(e)}>
-                        <i className="bi bi-key"></i>
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
       </div>
     </div>
   );
