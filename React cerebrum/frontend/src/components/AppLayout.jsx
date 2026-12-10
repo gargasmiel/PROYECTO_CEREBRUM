@@ -7,6 +7,8 @@ const MENUS_POR_ROL = {
   admin: [
     { to: '/admin', icon: 'bi-speedometer2', label: 'Panel Global', end: true },
     { to: '/admin/usuarios', icon: 'bi-people-fill', label: 'Profesores y Cuentas' },
+    { to: '/admin/estudiantes', icon: 'bi-mortarboard', label: 'Estudiantes y Matrículas' },
+    { to: '/admin/cursos', icon: 'bi-diagram-3', label: 'Grados y Cursos' },
     { to: '/admin/materias', icon: 'bi-book-half', label: 'Materias Curriculares' },
     { to: '/admin/reportes', icon: 'bi-bar-chart-line', label: 'Reportes y Notas' },
   ],
