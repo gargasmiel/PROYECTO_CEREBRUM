@@ -48,11 +48,9 @@ export const retirarMatriculaAdmin = (idUsuario) =>
   axiosClient.delete(`/admin/estudiantes/${idUsuario}/matricula`).then((r) => r.data);
 
 // ---------- Grados y cursos (AdminCursos.jsx) ----------
-// NUEVAS rutas de backend.
 export const getCursosAdmin = () => axiosClient.get('/admin/cursos').then((r) => r.data); // → { cursos: [...] }
 export const crearCursoAdmin = (payload) => axiosClient.post('/admin/cursos', payload).then((r) => r.data);
 export const actualizarCursoAdmin = (id, data) =>
   axiosClient.put(`/admin/cursos/${id}`, data).then((r) => r.data);
 export const estadoCursoAdmin = (id, activo) =>
   axiosClient.patch(`/admin/cursos/${id}/estado`, { activo }).then((r) => r.data);
-
