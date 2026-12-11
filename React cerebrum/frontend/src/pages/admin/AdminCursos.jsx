@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  getCursosAdmin,     // NUEVA (ver adminService.estudiantes-cursos.js)
-  crearCursoAdmin,    // NUEVA
-  actualizarCursoAdmin, // NUEVA
-  estadoCursoAdmin,   // NUEVA
+  getCursosAdmin,
+  crearCursoAdmin,
+  actualizarCursoAdmin,
+  estadoCursoAdmin,
 } from '../../api/adminService';
 
 const GRADOS = Array.from({ length: 11 }, (_, i) => i + 1);
