@@ -14,8 +14,6 @@ SET NAMES utf8mb4;
 
 -- 
 -- PARTE 1. INSERT — datos de prueba complementarios
-
-PARTE 1. INSERT — datos de prueba complementarios
 -- 
 
 -- 1.1 Preguntas de diagnostico del curso 6 (el backend pide 15: uso='diagnostico')
