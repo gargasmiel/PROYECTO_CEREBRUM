@@ -69,6 +69,123 @@ async function listarCatalogos(req, res) {
   }
 }
 
+function validarCurso(body) {
+  const grado = Number(body?.grado ?? body?.numero_grado);
+  const grupo = String(body?.grupo || '').trim().toUpperCase();
+  const nivelEscolar = String(body?.nivel_escolar || '');
+  const nombre = String(body?.nombre || `${grado}°${grupo ? ` ${grupo}` : ''}`).trim();
+
+  if (!Number.isInteger(grado) || grado < 1 || grado > 11) {
+    return { error: 'El grado debe ser un número entre 1 y 11.' };
+  }
+  if (grupo.length > 4) {
+    return { error: 'El grupo no puede tener más de 4 caracteres.' };
+  }
+  if (!['primaria', 'secundaria', 'media'].includes(nivelEscolar)) {
+    return { error: 'El nivel escolar no es válido.' };
+  }
+  if (!nombre || nombre.length > 40) {
+    return { error: 'El nombre del curso es obligatorio y no puede superar 40 caracteres.' };
+  }
+
+  return { grado, grupo, nivelEscolar, nombre };
+}
+
+async function listarCursos(req, res) {
+  try {
+    const [cursos] = await pool.query(`
+      SELECT c.id_curso, c.numero_grado AS grado, c.grupo, c.nombre,
+             c.nivel_escolar, c.activo, COUNT(DISTINCT m.id_estudiante) AS estudiantes
+      FROM curso c
+      LEFT JOIN matricula m
+        ON m.id_curso = c.id_curso AND m.estado = 'activa' AND m.activo = 1
+      GROUP BY c.id_curso, c.numero_grado, c.grupo, c.nombre, c.nivel_escolar, c.activo
+      ORDER BY c.numero_grado ASC, c.grupo ASC, c.id_curso ASC
+    `);
+    return res.json({ cursos });
+  } catch (error) {
+    console.error('Error al listar cursos:', error);
+    return res.status(500).json({ mensaje: 'Error al listar cursos.' });
+  }
+}
+
+async function crearCurso(req, res) {
+  const curso = validarCurso(req.body || {});
+  if (curso.error) return res.status(400).json({ mensaje: curso.error });
+
+  try {
+    const [resultado] = await pool.query(
+      `INSERT INTO curso (numero_grado, grupo, nombre, nivel_escolar, activo)
+       VALUES (?, ?, ?, ?, 1)`,
+      [curso.grado, curso.grupo, curso.nombre, curso.nivelEscolar]
+    );
+    return res.status(201).json({
+      mensaje: 'Curso creado correctamente.',
+      id_curso: resultado.insertId,
+    });
+  } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({ mensaje: 'Ya existe un curso con ese nombre o grupo para el grado.' });
+    }
+    console.error('Error al crear curso:', error);
+    return res.status(500).json({ mensaje: 'Error al crear el curso.' });
+  }
+}
+
+async function actualizarCurso(req, res) {
+  const curso = validarCurso(req.body || {});
+  if (curso.error) return res.status(400).json({ mensaje: curso.error });
+
+  try {
+    const [resultado] = await pool.query(
+      `UPDATE curso
+       SET numero_grado = ?, grupo = ?, nombre = ?, nivel_escolar = ?
+       WHERE id_curso = ?`,
+      [curso.grado, curso.grupo, curso.nombre, curso.nivelEscolar, req.params.id]
+    );
+    if (!resultado.affectedRows) {
+      const [existentes] = await pool.query(
+        'SELECT id_curso FROM curso WHERE id_curso = ? LIMIT 1',
+        [req.params.id]
+      );
+      if (!existentes.length) return res.status(404).json({ mensaje: 'Curso no encontrado.' });
+    }
+    return res.json({ mensaje: 'Curso actualizado correctamente.' });
+  } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({ mensaje: 'Ya existe un curso con ese nombre o grupo para el grado.' });
+    }
+    console.error('Error al actualizar curso:', error);
+    return res.status(500).json({ mensaje: 'Error al actualizar el curso.' });
+  }
+}
+
+async function estadoCurso(req, res) {
+  const estado = req.body?.activo;
+  const activo = Number(estado);
+  if (![0, 1, '0', '1', false, true].includes(estado)) {
+    return res.status(400).json({ mensaje: 'El estado del curso debe ser activo (1) o inactivo (0).' });
+  }
+
+  try {
+    const [resultado] = await pool.query(
+      'UPDATE curso SET activo = ? WHERE id_curso = ?',
+      [activo, req.params.id]
+    );
+    if (!resultado.affectedRows) {
+      const [existentes] = await pool.query(
+        'SELECT id_curso FROM curso WHERE id_curso = ? LIMIT 1',
+        [req.params.id]
+      );
+      if (!existentes.length) return res.status(404).json({ mensaje: 'Curso no encontrado.' });
+    }
+    return res.json({ mensaje: 'Estado del curso actualizado.' });
+  } catch (error) {
+    console.error('Error al cambiar estado del curso:', error);
+    return res.status(500).json({ mensaje: 'Error al cambiar el estado del curso.' });
+  }
+}
+
 // --- MATERIAS EXTENSIBLES ---
 async function listarMaterias(req, res) {
   try {
@@ -494,6 +611,10 @@ async function listarAuditoria(req, res) {
 module.exports = {
   dashboard,
   listarCatalogos,
+  listarCursos,
+  crearCurso,
+  actualizarCurso,
+  estadoCurso,
   listarMaterias,
   crearMateria,
   actualizarMateria,

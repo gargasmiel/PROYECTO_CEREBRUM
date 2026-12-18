@@ -64,17 +64,18 @@ CREATE TABLE IF NOT EXISTS `usuario` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------
--- 2. ESTRUCTURA ESCOLAR: CURSOS (1-11), MATERIAS Y ASIGNACIÓN DOCENTE DIRECTA
+-- 2. ESTRUCTURA ESCOLAR: CURSOS POR GRADO Y GRUPO, MATERIAS Y ASIGNACIÓN DOCENTE
 -- ----------------------------------------------------------------------------
 
 CREATE TABLE IF NOT EXISTS `curso` (
-  `id_curso` TINYINT UNSIGNED NOT NULL,
+  `id_curso` TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `numero_grado` TINYINT UNSIGNED NOT NULL,
+  `grupo` VARCHAR(4) NOT NULL DEFAULT '',
   `nombre` VARCHAR(40) NOT NULL,
   `nivel_escolar` ENUM('primaria', 'secundaria', 'media') NOT NULL,
   `activo` TINYINT(1) NOT NULL DEFAULT 1,
   PRIMARY KEY (`id_curso`),
-  UNIQUE KEY `uq_curso_grado` (`numero_grado`),
+  UNIQUE KEY `uq_curso_grado_grupo` (`numero_grado`, `grupo`),
   UNIQUE KEY `uq_curso_nombre` (`nombre`),
   CONSTRAINT `chk_curso_grado` CHECK (`numero_grado` BETWEEN 1 AND 11),
   CONSTRAINT `chk_curso_activo` CHECK (`activo` IN (0, 1))

@@ -9,6 +9,11 @@ router.use(verificarToken, requerirRol('admin'));
 router.get('/dashboard', ctrl.dashboard);
 router.get('/catalogos', ctrl.listarCatalogos);
 
+router.get('/cursos', ctrl.listarCursos);
+router.post('/cursos', ctrl.crearCurso);
+router.put('/cursos/:id', ctrl.actualizarCurso);
+router.patch('/cursos/:id/estado', ctrl.estadoCurso);
+
 router.get('/materias', ctrl.listarMaterias);
 router.post('/materias', ctrl.crearMateria);
 router.put('/materias/:id', ctrl.actualizarMateria);
